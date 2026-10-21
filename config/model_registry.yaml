@@ -1,0 +1,7 @@
+models:
+  bert-base-uncased:
+    task: masked-language-modeling
+    source: bert-base-uncased
+  gpt2:
+    task: causal-language-modeling
+    source: gpt2
