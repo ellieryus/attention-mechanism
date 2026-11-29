@@ -1,65 +1,45 @@
 {
+  "git": {
+    "head": "f72e3ae00b4361d795a42dcc70a6688a82ec5479",
+    "dirty": false
+  },
   "steps": [
     {
       "name": "lint",
-      "passed": true,
-      "seconds": 6.55,
+      "passed": false,
+      "seconds": 0.05,
       "commands": [
         {
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
-          "returncode": 0,
-          "seconds": 0.06,
-          "output_tail": "All checks passed!"
-        },
-        {
-          "command": "python -m ruff format --check src tests app scripts notebooks .claude/hooks",
-          "returncode": 0,
-          "seconds": 0.03,
-          "output_tail": "32 files already formatted"
-        },
-        {
-          "command": "pyright",
-          "returncode": 0,
-          "seconds": 6.29,
-          "output_tail": "0 errors, 0 warnings, 0 informations"
-        },
-        {
-          "command": "lint-imports",
-          "returncode": 0,
-          "seconds": 0.11,
-          "output_tail": "\n\n---------\nContracts\n---------\n\nAnalyzed 39 files, 98 dependencies.\n-----------------------------------\n\nviz only plots: no models, data, ML frameworks KEPT\nattention math is pure NumPy KEPT\napp uses attnlab, never transformers/datasets directly KEPT\nonly attnlab.data imports datasets KEPT\n\nContracts: 4 kept, 0 broken."
-        },
-        {
-          "command": "python scripts/check_rules.py",
-          "returncode": 0,
-          "seconds": 0.06,
-          "output_tail": "check_rules: 0 violation(s)"
+          "returncode": 1,
+          "seconds": 0.05,
+          "output_tail": "21 |     assert render(text, REPORT) == \"0.917 on 436 dev rows, head 0\"\n   |\n\nRUF043 Pattern passed to `match=` contains metacharacters but is neither escaped nor raw\n  --> tests/test_report.py:37:55\n   |\n36 | def test_unknown_placeholders_are_errors_not_blanks():\n37 |     with pytest.raises(UnknownPlaceholderError, match=\"acuracy, protocol.seed\"):\n   |                                                       ^^^^^^^^^^^^^^^^^^^^^^^^\n38 |         render(\"{{acuracy}} and {{protocol.seed}}\", REPORT)\n   |\nhelp: Use a raw string or `re.escape()` to make the intention explicit\n\nFound 4 errors.\n[*] 1 fixable with `--fix`."
         }
       ]
     },
     {
       "name": "tests",
       "passed": true,
-      "seconds": 14.06,
+      "seconds": 17.85,
       "commands": [
         {
           "command": "python -m pytest -q -m not app",
           "returncode": 0,
-          "seconds": 14.06,
-          "output_tail": "........................................................................ [ 41%]\n........................................................................ [ 83%]\n.............................                                            [100%]\n173 passed, 4 deselected in 10.98s"
+          "seconds": 17.85,
+          "output_tail": "........................................................................ [ 33%]\n........................................................................ [ 66%]\n........................................................................ [100%]\n216 passed, 4 deselected in 14.15s"
         }
       ]
     },
     {
       "name": "app",
       "passed": true,
-      "seconds": 8.56,
+      "seconds": 8.4,
       "commands": [
         {
           "command": "python -m pytest -q -m app tests/test_app.py",
           "returncode": 0,
-          "seconds": 8.56,
-          "output_tail": "....                                                                     [100%]\n4 passed in 5.78s"
+          "seconds": 8.4,
+          "output_tail": "....                                                                     [100%]\n4 passed in 5.64s"
         }
       ]
     }

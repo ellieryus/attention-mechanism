@@ -18,3 +18,6 @@ dist/
 reports/eval.json
 reports/verify.json
 reports/figures/
+reports/eval.meta.json
+reports/pr-check.json
+reports/rendered/

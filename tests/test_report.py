@@ -1,0 +1,54 @@
+"""attnlab.report: drafts cite values; the renderer is the only source of numbers."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from attnlab.report import NOT_AVAILABLE, UnknownPlaceholderError, main, render
+
+REPORT = {
+    "split": "dev",
+    "n_examples": 436,
+    "protocol": {"ablation_layer": -1, "ablation_head": 0},
+    "metrics": {"accuracy": 0.917431, "attention_ig_spearman_mean": None},
+}
+
+
+def test_metrics_and_dotted_paths_are_filled():
+    text = "{{accuracy:.3f}} on {{ n_examples }} {{split}}, {{protocol.ablation_head}}"
+    assert render(text, REPORT) == "0.917 on 436 dev, 0"
+
+
+def test_unformatted_value_is_the_exact_stored_number():
+    assert render("{{accuracy}}", REPORT) == "0.917431"
+
+
+def test_percent_format():
+    assert render("{{accuracy:.1%}}", REPORT) == "91.7%"
+
+
+def test_not_implemented_metric_says_so():
+    assert render("{{attention_ig_spearman_mean:.3f}}", REPORT) == NOT_AVAILABLE
+
+
+def test_unknown_placeholders_are_errors_not_blanks():
+    with pytest.raises(UnknownPlaceholderError, match=r"acuracy, protocol\.seed"):
+        render("{{acuracy}} and {{protocol.seed}}", REPORT)
+
+
+def test_cli_renders_drafts_and_fails_on_unknown(tmp_path):
+    (tmp_path / "eval.json").write_text(json.dumps(REPORT))
+    drafts = tmp_path / "drafts"
+    drafts.mkdir()
+    (drafts / "results.md").write_text("Accuracy: {{accuracy:.3f}}\n")
+    args = ["--eval", str(tmp_path / "eval.json"), "--drafts", str(drafts)]
+    out = ["--out", str(tmp_path / "rendered")]
+
+    assert main([*args, *out]) == 0
+    assert (tmp_path / "rendered" / "results.md").read_text() == "Accuracy: 0.917\n"
+
+    (drafts / "broken.md").write_text("{{made_up_metric}}\n")
+    assert main([*args, *out]) == 1
+    assert main(["--eval", str(tmp_path / "missing.json"), *out]) == 2

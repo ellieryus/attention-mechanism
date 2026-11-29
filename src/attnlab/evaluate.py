@@ -45,6 +45,7 @@ from attnlab.baseline import (
 )
 from attnlab.config import EXPERIMENT_CONFIG, ExperimentConfig
 from attnlab.data import sample_split
+from attnlab.gitstate import git_state
 from attnlab.inference import ForwardResult, forward_with_attention
 from attnlab.models import load_track
 
@@ -266,6 +267,9 @@ def evaluate(
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "eval.json").write_text(json.dumps(report, indent=2) + "\n")
+    # Provenance lives beside eval.json so eval.json stays byte-deterministic.
+    meta = {"git": git_state().as_dict()}
+    (out_dir / "eval.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     return report
 
 

@@ -104,6 +104,71 @@ def test_r4_show(tmp_path):
     assert rules(tmp_path, files) == [("src/attnlab/viz.py", "R4")]
 
 
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Attention is an explanation of the prediction.",
+        "These results show that attention weights are a faithful explanation.",
+        "The attention map explains why the model predicted positive.",
+        "Layer 12 attention explained the sentiment.",
+        "Our ablation proves that attention identifies the key token.",
+        "Rollout is fine. Attention heads are the explanation here.",
+    ],
+)
+def test_r5_overclaims_are_flagged(tmp_path, sentence):
+    assert rules(tmp_path, {"reports/findings.md": sentence + "\n"}) == [
+        ("reports/findings.md", "R5")
+    ]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Attention is not an explanation by itself.",
+        "We never claim attention is an explanation.",
+        "Do attention weights reliably explain model predictions?",
+        "We test whether attention explains the prediction.",
+        "Attention can explain some predictions, within limits.",
+        "Attention-guided ablation flipped more predictions than random masking.",
+        "Jain and Wallace argue attention is not explanation; Wiegreffe reply.",
+        'Quoting: "attention is an explanation" <!-- claim-ok -->',
+    ],
+)
+def test_r5_hedged_or_evidential_text_passes(tmp_path, sentence):
+    assert rules(tmp_path, {"reports/findings.md": sentence + "\n"}) == []
+
+
+def test_r5_reads_sentences_across_wrapped_lines(tmp_path):
+    hedged = '"attention explains the prediction" is a claim we do\nnot make.\n'
+    assert rules(tmp_path, {"reports/a.md": hedged}) == []
+    claim = "Our figures clearly show that\nattention explains the label.\n"
+    assert rules(tmp_path, {"reports/b.md": claim}) == [("reports/b.md", "R5")]
+
+
+def test_r5_checks_notebook_markdown_not_code(tmp_path):
+    files = {
+        "notebooks/n.ipynb": notebook(
+            ("code", "x = 'attention explains everything'"),
+            ("markdown", "Clearly, attention explains the label."),
+        )
+    }
+    assert rules(tmp_path, files) == [("notebooks/n.ipynb", "R5")]
+
+
+def test_r6_drafts_must_use_placeholders(tmp_path):
+    draft = (
+        "Accuracy was {{accuracy:.3f}} on {{n_examples}} sentences.\n"
+        "Masking flipped 5.7% of predictions across 12 layers.\n"
+        "Margin dropped by 0.91 on average.\n"
+    )
+    found = rules(tmp_path, {"reports/drafts/results.md": draft})
+    assert found == [("reports/drafts/results.md", "R6")] * 2
+
+
+def test_r6_applies_only_to_drafts(tmp_path):
+    assert rules(tmp_path, {"reports/README.md": "Accuracy 0.917.\n"}) == []
+
+
 def test_main_exit_code(tmp_path):
     clean = make_repo(tmp_path / "clean", {})
     dirty = make_repo(tmp_path / "dirty", {"app/main.py": 'x = d["test"]\n'})
