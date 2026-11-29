@@ -16,13 +16,18 @@ notebook:           ## execute the notebook top to bottom, in place
 	$(OFFLINE) uv run jupyter nbconvert --to notebook --execute --inplace \
 		--ExecutePreprocessor.timeout=600 notebooks/exploration.ipynb
 
-lint:
-	uv run ruff check src tests app
-	uv run ruff format --check src tests app
+PY_PATHS := src tests app scripts notebooks .claude/hooks
+
+lint:               ## every static rule; fails on the first broken one
+	uv run ruff check $(PY_PATHS)
+	uv run ruff format --check $(PY_PATHS)
+	uv run pyright
+	uv run lint-imports
+	uv run python scripts/check_rules.py
 
 format:
-	uv run ruff check --fix src tests app
-	uv run ruff format src tests app
+	uv run ruff format $(PY_PATHS)
+	uv run ruff check --fix $(PY_PATHS)
 
 app:
 	uv run streamlit run app/main.py

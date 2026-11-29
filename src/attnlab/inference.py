@@ -8,12 +8,15 @@ PyTorch.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from typing import Any
+from collections.abc import Callable, Iterable, Sequence
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 import torch
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizerBase
 
 
 def to_attention_stack(attentions: Sequence[torch.Tensor]) -> np.ndarray:
@@ -22,8 +25,8 @@ def to_attention_stack(attentions: Sequence[torch.Tensor]) -> np.ndarray:
 
 
 def run_bert_baseline(
-    model: Any,
-    tokenizer: Any,
+    model: Callable[..., Any],
+    tokenizer: PreTrainedTokenizerBase,
     rows: Iterable[dict[str, Any]],
     max_length: int = 128,
 ) -> tuple[pd.DataFrame, list[np.ndarray]]:
@@ -57,8 +60,8 @@ def run_bert_baseline(
 
 
 def run_gpt2_baseline(
-    model: Any,
-    tokenizer: Any,
+    model: Callable[..., Any],
+    tokenizer: PreTrainedTokenizerBase,
     rows: Iterable[dict[str, Any]],
     max_length: int = 256,
 ) -> tuple[pd.DataFrame, list[np.ndarray]]:

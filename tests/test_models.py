@@ -62,12 +62,14 @@ def test_load_track_caches_one_model_per_track(fake_hub):
     assert len([c for c in fake_hub if "attn_implementation" in c[1]]) == 1
 
 
-def test_gpt2_gets_a_pad_token(fake_hub):
+@pytest.mark.usefixtures("fake_hub")
+def test_gpt2_gets_a_pad_token():
     _, tokenizer = models.load_track("gpt2_wikitext")
     assert tokenizer.pad_token == tokenizer.eos_token
 
 
-def test_non_eager_model_is_rejected(fake_hub, tiny_bert, monkeypatch):
+@pytest.mark.usefixtures("fake_hub")
+def test_non_eager_model_is_rejected(tiny_bert, monkeypatch):
     monkeypatch.setattr(tiny_bert.config, "_attn_implementation", "sdpa")
     with pytest.raises(RuntimeError, match="eager"):
         models.load_track("bert_sst2")

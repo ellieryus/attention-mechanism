@@ -9,12 +9,13 @@ code all share one model object per track.
 from __future__ import annotations
 
 from functools import cache
-from typing import Any
 
 from transformers import (
     AutoModelForCausalLM,
     AutoModelForSequenceClassification,
     AutoTokenizer,
+    PreTrainedModel,
+    PreTrainedTokenizerBase,
 )
 
 from attnlab.config import EXPERIMENT_CONFIG, ExperimentConfig, TrackConfig
@@ -29,13 +30,13 @@ _MODEL_CLASSES = {
 
 def load_track(
     track: str, config: ExperimentConfig = EXPERIMENT_CONFIG
-) -> tuple[Any, Any]:
+) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
     """Return ``(model, tokenizer)`` for a track name such as ``"bert_sst2"``."""
     return _load(config.track(track))
 
 
 @cache
-def _load(track: TrackConfig) -> tuple[Any, Any]:
+def _load(track: TrackConfig) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
     model_class = _MODEL_CLASSES[track.kind]
     tokenizer = AutoTokenizer.from_pretrained(
         track.model, revision=track.model_revision

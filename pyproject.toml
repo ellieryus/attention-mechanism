@@ -29,6 +29,8 @@ dev = [
     "ruff>=0.6",
     "nbconvert>=7.16",
     "ipykernel>=6.29",
+    "pyright>=1.1.414",
+    "import-linter>=2.17",
 ]
 
 [tool.setuptools.packages.find]
@@ -47,4 +49,76 @@ target-version = "py312"
 extend-include = ["*.ipynb"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes: unused imports/variables, undefined names
+    "I",        # import order
+    "UP",       # modern syntax for the target Python
+    "B",        # bugbear: likely bugs (mutable defaults, zip without strict, ...)
+    "SIM",      # simplifications
+    "C4",       # comprehensions
+    "PT",       # pytest style
+    "RUF",      # ruff-specific correctness checks
+    "N",        # naming
+    "ARG",      # unused arguments
+    "PTH",      # pathlib over os.path
+    "ERA",      # commented-out code
+    "T20",      # print() in library code
+    "TID",      # banned APIs (below)
+    "ANN",      # type annotations on public functions
+    "PLE", "PLW",  # pylint errors and warnings
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datasets.load_dataset".msg = "Only attnlab.data may load datasets (it guards the test split)."
+
+[tool.ruff.lint.per-file-ignores]
+"src/attnlab/data.py" = ["TID251"]
+"tests/**" = ["ANN", "T20"]
+"scripts/**" = ["T20"]
+"notebooks/**" = ["T20", "ANN", "E501"]
+".claude/hooks/**" = ["T20"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+include = ["src", "tests", "app", "scripts", ".claude/hooks"]
+
+# --- import-linter: architectural contracts, checked by `make lint` ---------
+[tool.importlinter]
+root_packages = ["attnlab", "app"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "viz only plots: no models, data, ML frameworks"
+type = "forbidden"
+source_modules = ["attnlab.viz"]
+forbidden_modules = [
+    "attnlab.models", "attnlab.data", "attnlab.inference",
+    "transformers", "datasets", "torch",
+]
+
+[[tool.importlinter.contracts]]
+name = "attention math is pure NumPy"
+type = "forbidden"
+source_modules = ["attnlab.attention"]
+forbidden_modules = ["transformers", "datasets", "torch"]
+
+[[tool.importlinter.contracts]]
+name = "app uses attnlab, never transformers/datasets directly"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["transformers", "datasets"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "only attnlab.data imports datasets"
+type = "forbidden"
+source_modules = [
+    "attnlab.config", "attnlab.models", "attnlab.inference", "attnlab.attention",
+    "attnlab.ablation", "attnlab.viz", "attnlab.final_eval", "app",
+]
+forbidden_modules = ["datasets"]
+allow_indirect_imports = true

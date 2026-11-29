@@ -91,7 +91,7 @@ def test_scaled_dot_product_attention_matches_torch():
     query, key, value = (rng.normal(size=s) for s in [(3, 4), (5, 4), (5, 6)])
     attended, weights = scaled_dot_product_attention(query, key, value)
     reference = torch.nn.functional.scaled_dot_product_attention(
-        *(torch.from_numpy(x) for x in (query, key, value))
+        torch.from_numpy(query), torch.from_numpy(key), torch.from_numpy(value)
     )
     np.testing.assert_allclose(attended, reference.numpy(), atol=ATOL)
     assert weights.shape == (3, 5)

@@ -6,12 +6,15 @@ passes. Special tokens such as [CLS] and [SEP] are never candidates.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import torch
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizerBase
 
 
 @dataclass(frozen=True)
@@ -39,7 +42,9 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
     return shifted / shifted.sum()
 
 
-def select_ablation_index(scores: Sequence[float], special_mask: Sequence[bool]) -> int:
+def select_ablation_index(
+    scores: Sequence[float] | np.ndarray, special_mask: Sequence[bool] | np.ndarray
+) -> int:
     """Index of the highest-scoring non-special token (first one on ties)."""
     if len(scores) != len(special_mask):
         raise ValueError("scores and special_mask must have the same length")
@@ -50,8 +55,8 @@ def select_ablation_index(scores: Sequence[float], special_mask: Sequence[bool])
 
 
 def attention_guided_ablation(
-    model: Any,
-    tokenizer: Any,
+    model: Callable[..., Any],
+    tokenizer: PreTrainedTokenizerBase,
     text: str,
     layer: int = -1,
     head: int = 0,
@@ -81,8 +86,10 @@ def attention_guided_ablation(
     with torch.inference_mode():
         masked = model(**masked_inputs)
 
+    tokens = tokenizer.convert_ids_to_tokens(input_ids)
+    assert isinstance(tokens, list)  # a list of ids always gives a list of tokens
     return AblationResult(
-        tokens=tokenizer.convert_ids_to_tokens(input_ids),
+        tokens=tokens,
         selected_index=selected_index,
         original_logits=original.logits[0].numpy(),
         masked_logits=masked.logits[0].numpy(),

@@ -23,7 +23,7 @@ def requested(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, str]]:
     """Replace load_dataset; return the list of (dataset, split, revision)."""
     calls: list[tuple[str, str, str]] = []
 
-    def fake_load_dataset(name, config_name, *, split, revision):
+    def fake_load_dataset(name, _config_name, *, split, revision):
         calls.append((name, split, revision))
         n = SIZES[split]
         return Dataset.from_dict(
@@ -62,13 +62,15 @@ def test_allow_test_outside_final_eval_is_refused(requested):
     assert requested == []
 
 
-def test_final_eval_can_read_test(requested):
+@pytest.mark.usefixtures("requested")
+def test_final_eval_can_read_test():
     rows = final_eval.load_test_rows()
     assert len(rows["bert_sst2"]) == 872 - 436
     assert len(rows["gpt2_wikitext"]) == SIZES["test"]
 
 
-def test_raw_split_names_are_rejected(requested):
+@pytest.mark.usefixtures("requested")
+def test_raw_split_names_are_rejected():
     with pytest.raises(ValueError, match="Unknown split"):
         sample_split(SST2, "validation", 10, SEED)
 
@@ -82,10 +84,12 @@ def test_dev_never_requests_the_raw_test_split(requested):
     assert all(revision == pinned[name] for name, _, revision in requested)
 
 
-def test_sst2_dev_and_test_partition_validation(requested):
+@pytest.mark.usefixtures("requested")
+def test_sst2_dev_and_test_partition_validation():
     dev = set(idx_of(sample_split(SST2, "dev", None, SEED)))
     test = set(idx_of(final_eval.load_test_rows()["bert_sst2"]))
-    assert len(dev) == 436 and len(test) == 436
+    assert len(dev) == 436
+    assert len(test) == 436
     assert dev.isdisjoint(test)
     assert dev | test == set(range(872))
 
@@ -93,14 +97,16 @@ def test_sst2_dev_and_test_partition_validation(requested):
 # --- same seed -> same samples -------------------------------------------
 
 
-def test_same_seed_same_sample(requested):
+@pytest.mark.usefixtures("requested")
+def test_same_seed_same_sample():
     first = idx_of(sample_split(SST2, "dev", 100, SEED))
     second = idx_of(sample_split(SST2, "dev", 100, SEED))
     assert first == second
     assert first != idx_of(sample_split(SST2, "dev", 100, SEED + 1))
 
 
-def test_dev_sample_is_head_of_the_seeded_shuffle(requested):
+@pytest.mark.usefixtures("requested")
+def test_dev_sample_is_head_of_the_seeded_shuffle():
     """The 100-row sample equals validation.shuffle(42)[:100], i.e. the
     notebook's original sampling rule, so the golden fixture still applies."""
     rows = sample_split(SST2, "dev", 100, SEED)
@@ -108,7 +114,8 @@ def test_dev_sample_is_head_of_the_seeded_shuffle(requested):
     assert idx_of(rows) == raw.shuffle(seed=SEED)["idx"][:100]
 
 
-def test_prepare_datasets_uses_config_sample_size(requested):
+@pytest.mark.usefixtures("requested")
+def test_prepare_datasets_uses_config_sample_size():
     rows = prepare_datasets(EXPERIMENT_CONFIG)
     assert {name: len(r) for name, r in rows.items()} == {
         "bert_sst2": EXPERIMENT_CONFIG.dev_sample_size,

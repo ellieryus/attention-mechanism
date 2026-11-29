@@ -54,7 +54,7 @@ def plot_dataset_summary(
 
 def plot_prediction_confidence(results: pd.DataFrame) -> Figure:
     """One bar per example; green if correct, red if wrong."""
-    colors = results["correct"].map({True: "seagreen", False: "firebrick"})
+    colors = ["seagreen" if correct else "firebrick" for correct in results["correct"]]
     figure = Figure(figsize=(8, 4), layout="tight")
     axis = figure.subplots()
     axis.bar(results.index, results["confidence"], color=colors)

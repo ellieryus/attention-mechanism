@@ -8,18 +8,18 @@ import os
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("HF_DATASETS_OFFLINE", "1")
 
-import pytest  # noqa: E402
-import torch  # noqa: E402
-from huggingface_hub import try_to_load_from_cache  # noqa: E402
-from transformers import (  # noqa: E402
+import pytest
+import torch
+from huggingface_hub import try_to_load_from_cache
+from transformers import (
     BertConfig,
     BertForSequenceClassification,
-    BertTokenizerFast,
+    BertTokenizer,
     GPT2Config,
     GPT2LMHeadModel,
 )
 
-from attnlab.config import EXPERIMENT_CONFIG  # noqa: E402
+from attnlab.config import EXPERIMENT_CONFIG
 
 TINY_VOCAB = [
     "[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]",
@@ -27,8 +27,8 @@ TINY_VOCAB = [
 ]  # fmt: skip
 
 
-def make_tiny_tokenizer() -> BertTokenizerFast:
-    tokenizer = BertTokenizerFast(
+def make_tiny_tokenizer() -> BertTokenizer:
+    tokenizer = BertTokenizer(
         vocab={word: i for i, word in enumerate(TINY_VOCAB)}, do_lower_case=True
     )
     assert tokenizer.vocab_size == len(TINY_VOCAB)
@@ -36,7 +36,7 @@ def make_tiny_tokenizer() -> BertTokenizerFast:
 
 
 @pytest.fixture(scope="session")
-def tiny_tokenizer() -> BertTokenizerFast:
+def tiny_tokenizer() -> BertTokenizer:
     return make_tiny_tokenizer()
 
 
@@ -50,8 +50,8 @@ def tiny_bert() -> BertForSequenceClassification:
         num_attention_heads=2,
         intermediate_size=32,
         max_position_embeddings=64,
-        num_labels=2,
     )
+    config.num_labels = 2
     config._attn_implementation = "eager"
     return BertForSequenceClassification(config).eval()
 

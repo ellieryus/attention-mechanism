@@ -7,6 +7,8 @@ import pytest
 
 from attnlab.ablation import attention_guided_ablation, select_ablation_index
 
+from .conftest import make_tiny_tokenizer
+
 
 def test_special_tokens_are_skipped_even_with_the_highest_score():
     # [CLS] and [SEP] get the most attention, as they often do in BERT.
@@ -59,9 +61,8 @@ def test_empty_text_raises_instead_of_crashing(tiny_bert, tiny_tokenizer):
         attention_guided_ablation(tiny_bert, tiny_tokenizer, "")
 
 
-def test_tokenizer_without_mask_token_is_rejected(tiny_bert, tiny_tokenizer):
-    class NoMask:
-        mask_token_id = None
-
+def test_tokenizer_without_mask_token_is_rejected(tiny_bert):
+    no_mask = make_tiny_tokenizer()
+    no_mask.mask_token = None  # like GPT-2
     with pytest.raises(ValueError, match="BERT-only"):
-        attention_guided_ablation(tiny_bert, NoMask(), "the film")
+        attention_guided_ablation(tiny_bert, no_mask, "the film")

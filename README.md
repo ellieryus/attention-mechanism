@@ -36,15 +36,29 @@ raises `TestSplitAccessError`.
 
 | Invariant | Tests |
 |---|---|
-| Test split is read only via `attnlab.final_eval` | `test_data.py`, `test_architecture.py` |
-| Every model is loaded by `load_track`, eager attention, eval mode | `test_models.py`, `test_architecture.py` |
-| `viz` never loads models or data, only plots arrays/tables | `test_viz.py`, `test_architecture.py` |
+| Test split is read only via `attnlab.final_eval` | `test_data.py`, check_rules R1 |
+| Every model is loaded by `load_track`, eager attention, eval mode | `test_models.py`, check_rules R2 |
+| `viz` never loads models or data, only plots arrays/tables | `test_viz.py`, import-linter |
 | Attention and rollout rows sum to 1 (max-over-heads is documented as not normalized) | `test_attention.py`, `test_golden.py` |
 | Ablation never masks a special token | `test_ablation.py` |
 | Same seed gives the same samples and predictions (dev accuracy 0.93 on 100 SST-2 rows) | `test_data.py`, `test_golden.py` |
 
 `tests/fixtures/sst2_val_seed42.json` was captured from the original notebook
 code (commit `ddb5553`) and is the reference every refactor must reproduce.
+
+## Static rules (enforced by `make lint`)
+
+| Tool | What it enforces |
+|---|---|
+| `ruff` | style, likely bugs, pytest idioms, annotations; bans `datasets.load_dataset` outside `attnlab.data` |
+| `pyright` (basic) | types across `src`, `tests`, `app`, `scripts` |
+| `lint-imports` | `viz` imports no models/data/torch/transformers/datasets; `attention` is pure NumPy; `app` never imports transformers/datasets directly; only `attnlab.data` imports `datasets` |
+| `scripts/check_rules.py` | R1 test split only in `final_eval`; R2 `from_pretrained` only in `models.py`; R3 notebooks never redefine an `attnlab` function; R4 no `.show()` |
+
+`.claude/settings.json` adds a Claude Code `PreToolUse` hook
+(`.claude/hooks/guard.py`) that blocks force pushes, `gh pr merge`, and any
+agent edit to the baselines (`evals/baseline.json`,
+`tests/fixtures/sst2_val_seed42.json`). Only a human changes a baseline.
 
 ## Setup
 
