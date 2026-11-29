@@ -1,0 +1,1255 @@
+{
+  "description": "Golden results from notebooks/exploration.ipynb (step 0).",
+  "environment": {
+    "python": "3.12.11",
+    "torch": "2.8.0",
+    "transformers": "5.16.1",
+    "datasets": "5.0.1",
+    "numpy": "2.3.2",
+    "device": "cpu"
+  },
+  "model": {
+    "name": "textattack/bert-base-uncased-SST-2",
+    "revision": "95f0f6f859b35c8ff0863ae3cd4e2dbc702c0ae2",
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    }
+  },
+  "dataset": {
+    "name": "nyu-mll/glue",
+    "config": "sst2",
+    "split": "validation",
+    "split_size": 872,
+    "cache_file": "nyu-mll___glue/sst2/0.0.0/bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c/glue-validation.arrow"
+  },
+  "sample": {
+    "seed": 42,
+    "size": 100
+  },
+  "accuracy": {
+    "correct": 93,
+    "total": 100
+  },
+  "examples": [
+    {
+      "idx": 726,
+      "sentence": "it gets onto the screen just about as much of the novella as one could reasonably expect , and is engrossing and moving in its own right . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00029476708732545376,
+        0.9997052550315857
+      ],
+      "num_tokens": 32
+    },
+    {
+      "idx": 737,
+      "sentence": "my big fat greek wedding uses stereotypes in a delightful blend of sweet romance and lovingly dished out humor . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0004064946551807225,
+        0.9995935559272766
+      ],
+      "num_tokens": 24
+    },
+    {
+      "idx": 51,
+      "sentence": "for the most part , director anne-sophie birot 's first feature is a sensitive , extraordinarily well-acted drama . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003477740683592856,
+        0.9996522665023804
+      ],
+      "num_tokens": 30
+    },
+    {
+      "idx": 482,
+      "sentence": "cq 's reflection of artists and the love of cinema-and-self suggests nothing less than a new voice that deserves to be considered as a possible successor to the best european directors . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0007100985967554152,
+        0.999289870262146
+      ],
+      "num_tokens": 40
+    },
+    {
+      "idx": 426,
+      "sentence": "charles ' entertaining film chronicles seinfeld 's return to stand-up comedy after the wrap of his legendary sitcom , alongside wannabe comic adams ' attempts to get his shot at the big time . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0006193461013026536,
+        0.9993805885314941
+      ],
+      "num_tokens": 42
+    },
+    {
+      "idx": 330,
+      "sentence": "and that leaves a hole in the center of the salton sea . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9955220222473145,
+        0.004478016402572393
+      ],
+      "num_tokens": 16
+    },
+    {
+      "idx": 243,
+      "sentence": "the film tunes into a grief that could lead a man across centuries . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.15128004550933838,
+        0.8487199544906616
+      ],
+      "num_tokens": 16
+    },
+    {
+      "idx": 7,
+      "sentence": "or doing last year 's taxes with your ex-wife . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9940721392631531,
+        0.0059278542175889015
+      ],
+      "num_tokens": 15
+    },
+    {
+      "idx": 36,
+      "sentence": "the weight of the piece , the unerring professionalism of the chilly production , and the fascination embedded in the lurid topic prove recommendation enough . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0018262863159179688,
+        0.998173713684082
+      ],
+      "num_tokens": 31
+    },
+    {
+      "idx": 319,
+      "sentence": "too much of it feels unfocused and underdeveloped . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9988866448402405,
+        0.0011134138330817223
+      ],
+      "num_tokens": 17
+    },
+    {
+      "idx": 811,
+      "sentence": "the affectionate loopiness that once seemed congenital to demme 's perspective has a tough time emerging from between the badly dated cutesy-pie mystery scenario and the newfangled hollywood post-production effects . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9976900815963745,
+        0.0023099686950445175
+      ],
+      "num_tokens": 44
+    },
+    {
+      "idx": 324,
+      "sentence": "you 'll gasp appalled and laugh outraged and possibly , watching the spectacle of a promising young lad treading desperately in a nasty sea , shed an errant tear . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.4632281959056854,
+        0.536771833896637
+      ],
+      "num_tokens": 35
+    },
+    {
+      "idx": 868,
+      "sentence": "a movie with a real anarchic flair . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003219723585061729,
+        0.9996780157089233
+      ],
+      "num_tokens": 12
+    },
+    {
+      "idx": 88,
+      "sentence": "fresnadillo 's dark and jolting images have a way of plying into your subconscious like the nightmare you had a week ago that wo n't go away . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.005602694116532803,
+        0.9943972826004028
+      ],
+      "num_tokens": 38
+    },
+    {
+      "idx": 785,
+      "sentence": "aside from minor tinkering , this is the same movie you probably loved in 1994 , except that it looks even better . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.028883609920740128,
+        0.9711163640022278
+      ],
+      "num_tokens": 27
+    },
+    {
+      "idx": 619,
+      "sentence": "an unclassifiably awful study in self - and audience-abuse . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9992536902427673,
+        0.0007462343783117831
+      ],
+      "num_tokens": 18
+    },
+    {
+      "idx": 326,
+      "sentence": "a beguiling splash of pastel colors and prankish comedy from disney . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00040119580808095634,
+        0.9995988011360168
+      ],
+      "num_tokens": 18
+    },
+    {
+      "idx": 115,
+      "sentence": "sam mendes has become valedictorian at the school for soft landings and easy ways out . ",
+      "label": 0,
+      "predicted_label": 1,
+      "probabilities": [
+        0.020484870299696922,
+        0.9795151352882385
+      ],
+      "num_tokens": 21
+    },
+    {
+      "idx": 683,
+      "sentence": "true tale of courage -- and complicity -- at auschwitz is a harrowing drama that tries to tell of the unspeakable . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.02231651172041893,
+        0.977683424949646
+      ],
+      "num_tokens": 31
+    },
+    {
+      "idx": 350,
+      "sentence": "his comedy premises are often hackneyed or just plain crude , calculated to provoke shocked laughter , without following up on a deeper level . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9917197227478027,
+        0.008280321955680847
+      ],
+      "num_tokens": 28
+    },
+    {
+      "idx": 554,
+      "sentence": "it treats women like idiots . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9976886510848999,
+        0.00231130956672132
+      ],
+      "num_tokens": 8
+    },
+    {
+      "idx": 288,
+      "sentence": "the quality of the art combined with the humor and intelligence of the script allow the filmmakers to present the biblical message of forgiveness without it ever becoming preachy or syrupy . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00037549511762335896,
+        0.999624490737915
+      ],
+      "num_tokens": 36
+    },
+    {
+      "idx": 25,
+      "sentence": "nicks , seemingly uncertain what 's going to make people laugh , runs the gamut from stale parody to raunchy sex gags to formula romantic comedy . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9927692413330078,
+        0.007230792194604874
+      ],
+      "num_tokens": 35
+    },
+    {
+      "idx": 444,
+      "sentence": "the last 20 minutes are somewhat redeeming , but most of the movie is the same teenage american road-trip drek we 've seen before - only this time you have to read the fart jokes ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9887757301330566,
+        0.011224337853491306
+      ],
+      "num_tokens": 44
+    },
+    {
+      "idx": 461,
+      "sentence": "it 's too bad that the helping hand he uses to stir his ingredients is also a heavy one . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9977205395698547,
+        0.0022794073447585106
+      ],
+      "num_tokens": 23
+    },
+    {
+      "idx": 340,
+      "sentence": "the most hopelessly monotonous film of the year , noteworthy only for the gimmick of being filmed as a single unbroken 87-minute take . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9977613687515259,
+        0.0022385993506759405
+      ],
+      "num_tokens": 33
+    },
+    {
+      "idx": 127,
+      "sentence": "in the end , we are left with something like two ships passing in the night rather than any insights into gay love , chinese society or the price one pays for being dishonest . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9962403774261475,
+        0.0037596423644572496
+      ],
+      "num_tokens": 39
+    },
+    {
+      "idx": 517,
+      "sentence": "not far beneath the surface , this reconfigured tale asks disturbing questions about those things we expect from military epics . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.3235248327255249,
+        0.6764752268791199
+      ],
+      "num_tokens": 28
+    },
+    {
+      "idx": 703,
+      "sentence": "samira makhmalbaf 's new film blackboards is much like the ethos of a stream of consciousness , although , it 's unfortunate for the viewer that the thoughts and reflections coming through are torpid and banal ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9975743889808655,
+        0.0024255600292235613
+      ],
+      "num_tokens": 49
+    },
+    {
+      "idx": 685,
+      "sentence": "no screen fantasy-adventure in recent memory has the showmanship of clones ' last 45 minutes . ",
+      "label": 1,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9685540795326233,
+        0.03144599497318268
+      ],
+      "num_tokens": 21
+    },
+    {
+      "idx": 686,
+      "sentence": "more romantic , more emotional and ultimately more satisfying than the teary-eyed original . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.001457521808333695,
+        0.9985425472259521
+      ],
+      "num_tokens": 19
+    },
+    {
+      "idx": 154,
+      "sentence": "a solid examination of the male midlife crisis . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0008361090440303087,
+        0.9991638660430908
+      ],
+      "num_tokens": 12
+    },
+    {
+      "idx": 679,
+      "sentence": "filmmakers who can deftly change moods are treasures and even marvels . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.000591442221775651,
+        0.9994086027145386
+      ],
+      "num_tokens": 16
+    },
+    {
+      "idx": 852,
+      "sentence": "part low rent godfather . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.992933988571167,
+        0.007066086865961552
+      ],
+      "num_tokens": 7
+    },
+    {
+      "idx": 224,
+      "sentence": "nothing 's at stake , just a twisty double-cross you can smell a mile away -- still , the derivative nine queens is lots of fun . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0018363205017521977,
+        0.998163640499115
+      ],
+      "num_tokens": 34
+    },
+    {
+      "idx": 312,
+      "sentence": "i 'll bet the video game is a lot more fun than the film . ",
+      "label": 0,
+      "predicted_label": 1,
+      "probabilities": [
+        0.059471651911735535,
+        0.9405283331871033
+      ],
+      "num_tokens": 18
+    },
+    {
+      "idx": 861,
+      "sentence": "bennett 's naturalistic performance speaks volumes more truth than any ` reality ' show , and anybody contemplating their own drastic life changes should watch some body first . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0006159477634355426,
+        0.9993840456008911
+      ],
+      "num_tokens": 33
+    },
+    {
+      "idx": 488,
+      "sentence": "a cartoon that 's truly cinematic in scope , and a story that 's compelling and heartfelt -- even if the heart belongs to a big , four-legged herbivore . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00039681594353169203,
+        0.9996032118797302
+      ],
+      "num_tokens": 40
+    },
+    {
+      "idx": 824,
+      "sentence": "late marriage 's stiffness is unlikely to demonstrate the emotional clout to sweep u.s. viewers off their feet . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9978152513504028,
+        0.002184767508879304
+      ],
+      "num_tokens": 27
+    },
+    {
+      "idx": 758,
+      "sentence": "may be far from the best of the series , but it 's assured , wonderfully respectful of its past and thrilling enough to make it abundantly clear that this movie phenomenon has once again reinvented itself for a new generation . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0004246902244631201,
+        0.9995753169059753
+      ],
+      "num_tokens": 49
+    },
+    {
+      "idx": 83,
+      "sentence": "though it 's become almost redundant to say so , major kudos go to leigh for actually casting people who look working-class . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.2167392373085022,
+        0.7832608222961426
+      ],
+      "num_tokens": 29
+    },
+    {
+      "idx": 659,
+      "sentence": "chabrol has taken promising material for a black comedy and turned it instead into a somber chamber drama . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.8419989943504333,
+        0.15800099074840546
+      ],
+      "num_tokens": 23
+    },
+    {
+      "idx": 646,
+      "sentence": "the longer the movie goes , the worse it gets , but it 's actually pretty good in the first few minutes . ",
+      "label": 0,
+      "predicted_label": 1,
+      "probabilities": [
+        0.026275789365172386,
+        0.9737242460250854
+      ],
+      "num_tokens": 26
+    },
+    {
+      "idx": 193,
+      "sentence": "morton uses her face and her body language to bring us morvern 's soul , even though the character is almost completely deadpan . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0032481334637850523,
+        0.9967519044876099
+      ],
+      "num_tokens": 29
+    },
+    {
+      "idx": 351,
+      "sentence": "( næs ) directed the stage version of elling , and gets fine performances from his two leads who originated the characters on stage . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0006478401483036578,
+        0.9993521571159363
+      ],
+      "num_tokens": 30
+    },
+    {
+      "idx": 869,
+      "sentence": "a subject like this should inspire reaction in its audience ; the pianist does not . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.8637257218360901,
+        0.13627424836158752
+      ],
+      "num_tokens": 18
+    },
+    {
+      "idx": 794,
+      "sentence": "it confirms fincher 's status as a film maker who artfully bends technical know-how to the service of psychological insight . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.000509033736307174,
+        0.9994909763336182
+      ],
+      "num_tokens": 28
+    },
+    {
+      "idx": 304,
+      "sentence": "a densely constructed , highly referential film , and an audacious return to form that can comfortably sit among jean-luc godard 's finest work . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003823493025265634,
+        0.9996175765991211
+      ],
+      "num_tokens": 34
+    },
+    {
+      "idx": 575,
+      "sentence": "( director ) o'fallon manages to put some lovely pictures up on the big screen , but his skill at telling a story -- he also contributed to the screenplay -- falls short . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9081886410713196,
+        0.09181131422519684
+      ],
+      "num_tokens": 40
+    },
+    {
+      "idx": 219,
+      "sentence": "what the film lacks in general focus it makes up for in compassion , as corcuera manages to find the seeds of hope in the form of collective action . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0005335647147148848,
+        0.9994664788246155
+      ],
+      "num_tokens": 35
+    },
+    {
+      "idx": 563,
+      "sentence": "with rabbit-proof fence , noyce has tailored an epic tale into a lean , economical movie . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0004929467104375362,
+        0.9995070695877075
+      ],
+      "num_tokens": 22
+    },
+    {
+      "idx": 55,
+      "sentence": "a tender , heartfelt family drama . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00027695679455064237,
+        0.9997230172157288
+      ],
+      "num_tokens": 10
+    },
+    {
+      "idx": 354,
+      "sentence": "the film is quiet , threatening and unforgettable . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.003643008414655924,
+        0.9963569045066833
+      ],
+      "num_tokens": 14
+    },
+    {
+      "idx": 38,
+      "sentence": "as surreal as a dream and as detailed as a photograph , as visually dexterous as it is at times imaginatively overwhelming . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0006101366016082466,
+        0.9993898868560791
+      ],
+      "num_tokens": 27
+    },
+    {
+      "idx": 514,
+      "sentence": "this is an egotistical endeavor from the daughter of horror director dario argento ( a producer here ) , but her raw performance and utter fearlessness make it strangely magnetic . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0004401017213240266,
+        0.9995599389076233
+      ],
+      "num_tokens": 37
+    },
+    {
+      "idx": 425,
+      "sentence": "while the ideas about techno-saturation are far from novel , they 're presented with a wry dark humor . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0015527628129348159,
+        0.9984472393989563
+      ],
+      "num_tokens": 25
+    },
+    {
+      "idx": 61,
+      "sentence": "schaeffer has to find some hook on which to hang his persistently useless movies , and it might as well be the resuscitation of the middle-aged character . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9988254904747009,
+        0.0011744664516299963
+      ],
+      "num_tokens": 38
+    },
+    {
+      "idx": 570,
+      "sentence": "seldahl 's barbara is a precise and moving portrait of someone whose world is turned upside down , first by passion and then by illness . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0005121689755469561,
+        0.9994877576828003
+      ],
+      "num_tokens": 31
+    },
+    {
+      "idx": 236,
+      "sentence": "not since japanese filmmaker akira kurosawa 's ran have the savagery of combat and the specter of death been visualized with such operatic grandeur . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0019805715419352055,
+        0.9980194568634033
+      ],
+      "num_tokens": 34
+    },
+    {
+      "idx": 66,
+      "sentence": "if you 're hard up for raunchy college humor , this is your ticket right here . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.006484691984951496,
+        0.9935152530670166
+      ],
+      "num_tokens": 22
+    },
+    {
+      "idx": 135,
+      "sentence": "pumpkin means to be an outrageous dark satire on fraternity life , but its ambitions far exceed the abilities of writer adam larson broder and his co-director , tony r. abrams , in their feature debut . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9800282716751099,
+        0.01997167058289051
+      ],
+      "num_tokens": 43
+    },
+    {
+      "idx": 865,
+      "sentence": "mcconaughey 's fun to watch , the dragons are okay , not much fire in the script . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0010575292399153113,
+        0.9989424347877502
+      ],
+      "num_tokens": 24
+    },
+    {
+      "idx": 406,
+      "sentence": "maud and roland 's search for an unknowable past makes for a haunting literary detective story , but labute pulls off a neater trick in possession : he makes language sexy . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.000987747684121132,
+        0.9990122318267822
+      ],
+      "num_tokens": 40
+    },
+    {
+      "idx": 864,
+      "sentence": "dull , lifeless , and amateurishly assembled . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9992766976356506,
+        0.000723299803212285
+      ],
+      "num_tokens": 11
+    },
+    {
+      "idx": 315,
+      "sentence": "complete lack of originality , cleverness or even visible effort ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9990230798721313,
+        0.0009769650641828775
+      ],
+      "num_tokens": 14
+    },
+    {
+      "idx": 644,
+      "sentence": "while locals will get a kick out of spotting cleveland sites , the rest of the world will enjoy a fast-paced comedy with quirks that might make the award-winning coen brothers envious . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003542767371982336,
+        0.9996457099914551
+      ],
+      "num_tokens": 42
+    },
+    {
+      "idx": 380,
+      "sentence": "at its worst , it implodes in a series of very bad special effects . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9993128776550293,
+        0.0006871717632748187
+      ],
+      "num_tokens": 19
+    },
+    {
+      "idx": 152,
+      "sentence": "a difficult , absorbing film that manages to convey more substance despite its repetitions and inconsistencies than do most films than are far more pointed and clear . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003967901866417378,
+        0.9996032118797302
+      ],
+      "num_tokens": 34
+    },
+    {
+      "idx": 434,
+      "sentence": "almost gags on its own gore . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9969038367271423,
+        0.0030961346346884966
+      ],
+      "num_tokens": 10
+    },
+    {
+      "idx": 21,
+      "sentence": "the iditarod lasts for days - this just felt like it did . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.946160078048706,
+        0.05383996292948723
+      ],
+      "num_tokens": 17
+    },
+    {
+      "idx": 116,
+      "sentence": "one of the smartest takes on singles culture i 've seen in a long time . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00042130390647798777,
+        0.9995786547660828
+      ],
+      "num_tokens": 20
+    },
+    {
+      "idx": 576,
+      "sentence": "offers very little genuine romance and even fewer laughs ... a sad sitcom of a movie , largely devoid of charm . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9992589354515076,
+        0.0007410237449221313
+      ],
+      "num_tokens": 26
+    },
+    {
+      "idx": 285,
+      "sentence": "k-19 exploits our substantial collective fear of nuclear holocaust to generate cheap hollywood tension . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.986352801322937,
+        0.013647191226482391
+      ],
+      "num_tokens": 19
+    },
+    {
+      "idx": 2,
+      "sentence": "allows us to hope that nolan is poised to embark a major career as a commercial yet inventive filmmaker . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00042614631820470095,
+        0.9995738863945007
+      ],
+      "num_tokens": 24
+    },
+    {
+      "idx": 723,
+      "sentence": "vera 's three actors -- mollà , gil and bardem -- excel in insightful , empathetic performances . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0002770894207060337,
+        0.9997228980064392
+      ],
+      "num_tokens": 28
+    },
+    {
+      "idx": 616,
+      "sentence": "there 's really only one good idea in this movie , but the director runs with it and presents it with an unforgettable visual panache . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0006047041970305145,
+        0.9993952512741089
+      ],
+      "num_tokens": 33
+    },
+    {
+      "idx": 743,
+      "sentence": "you really have to wonder how on earth anyone , anywhere could have thought they 'd make audiences guffaw with a script as utterly diabolical as this . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.975957989692688,
+        0.02404194511473179
+      ],
+      "num_tokens": 35
+    },
+    {
+      "idx": 143,
+      "sentence": "a solid film ... but more conscientious than it is truly stirring . ",
+      "label": 1,
+      "predicted_label": 0,
+      "probabilities": [
+        0.8885172605514526,
+        0.11148267984390259
+      ],
+      "num_tokens": 20
+    },
+    {
+      "idx": 837,
+      "sentence": "will amuse and provoke adventurous adults in specialty venues . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.00027803494594991207,
+        0.9997219443321228
+      ],
+      "num_tokens": 13
+    },
+    {
+      "idx": 239,
+      "sentence": "brilliantly explores the conflict between following one 's heart and following the demands of tradition . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003304310666862875,
+        0.9996695518493652
+      ],
+      "num_tokens": 20
+    },
+    {
+      "idx": 199,
+      "sentence": "at the very least , if you do n't know anything about derrida when you walk into the theater , you wo n't know much more when you leave . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9932576417922974,
+        0.00674231955781579
+      ],
+      "num_tokens": 38
+    },
+    {
+      "idx": 276,
+      "sentence": "for this reason and this reason only -- the power of its own steadfast , hoity-toity convictions -- chelsea walls deserves a medal . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.003054264700040221,
+        0.9969456791877747
+      ],
+      "num_tokens": 34
+    },
+    {
+      "idx": 474,
+      "sentence": "the problem with this film is that it lacks focus . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9992485642433167,
+        0.0007514036842621863
+      ],
+      "num_tokens": 13
+    },
+    {
+      "idx": 180,
+      "sentence": "unfortunately , it 's not silly fun unless you enjoy really bad movies . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9954073429107666,
+        0.004592646844685078
+      ],
+      "num_tokens": 17
+    },
+    {
+      "idx": 86,
+      "sentence": "the film flat lines when it should peak and is more missed opportunity and trifle than dark , decadent truffle . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9976723790168762,
+        0.0023275918792933226
+      ],
+      "num_tokens": 27
+    },
+    {
+      "idx": 688,
+      "sentence": "if you 've ever entertained the notion of doing what the title of this film implies , what sex with strangers actually shows may put you off the idea forever . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9969229102134705,
+        0.003077017841860652
+      ],
+      "num_tokens": 34
+    },
+    {
+      "idx": 6,
+      "sentence": "a sometimes tedious film . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9960685968399048,
+        0.003931399900466204
+      ],
+      "num_tokens": 8
+    },
+    {
+      "idx": 773,
+      "sentence": "it 's a beautiful madness . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0006625489913858473,
+        0.999337375164032
+      ],
+      "num_tokens": 9
+    },
+    {
+      "idx": 422,
+      "sentence": "it moves quickly , adroitly , and without fuss ; it does n't give you time to reflect on the inanity -- and the cold war datedness -- of its premise . ",
+      "label": 1,
+      "predicted_label": 0,
+      "probabilities": [
+        0.8643760681152344,
+        0.13562394678592682
+      ],
+      "num_tokens": 42
+    },
+    {
+      "idx": 11,
+      "sentence": "it takes a strange kind of laziness to waste the talents of robert forster , anne meara , eugene levy , and reginald veljohnson all in the same movie . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9989480376243591,
+        0.0010519715724512935
+      ],
+      "num_tokens": 39
+    },
+    {
+      "idx": 424,
+      "sentence": "a good piece of work more often than not . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.000293570919893682,
+        0.9997064471244812
+      ],
+      "num_tokens": 12
+    },
+    {
+      "idx": 745,
+      "sentence": "made with no discernible craft and monstrously sanctimonious in dealing with childhood loss . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.998386025428772,
+        0.001613981556147337
+      ],
+      "num_tokens": 23
+    },
+    {
+      "idx": 179,
+      "sentence": "the film 's performances are thrilling . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0002687145897652954,
+        0.9997312426567078
+      ],
+      "num_tokens": 10
+    },
+    {
+      "idx": 171,
+      "sentence": "rarely has leukemia looked so shimmering and benign . ",
+      "label": 0,
+      "predicted_label": 1,
+      "probabilities": [
+        0.33499208092689514,
+        0.6650078892707825
+      ],
+      "num_tokens": 11
+    },
+    {
+      "idx": 29,
+      "sentence": "i had to look away - this was god awful . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9953385591506958,
+        0.0046614063903689384
+      ],
+      "num_tokens": 13
+    },
+    {
+      "idx": 260,
+      "sentence": "/ but daphne , you 're too buff / fred thinks he 's tough / and velma - wow , you 've lost weight ! ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9572677612304688,
+        0.042732253670692444
+      ],
+      "num_tokens": 31
+    },
+    {
+      "idx": 361,
+      "sentence": "a very long movie , dull in stretches , with entirely too much focus on meal preparation and igloo construction . ",
+      "label": 0,
+      "predicted_label": 0,
+      "probabilities": [
+        0.9987398982048035,
+        0.0012600733898580074
+      ],
+      "num_tokens": 25
+    },
+    {
+      "idx": 128,
+      "sentence": "montias ... pumps a lot of energy into his nicely nuanced narrative and surrounds himself with a cast of quirky -- but not stereotyped -- street characters . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003530215471982956,
+        0.9996470212936401
+      ],
+      "num_tokens": 40
+    },
+    {
+      "idx": 151,
+      "sentence": "a big , gorgeous , sprawling swashbuckler that delivers its diversions in grand , uncomplicated fashion . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.0003362050047144294,
+        0.9996638298034668
+      ],
+      "num_tokens": 26
+    },
+    {
+      "idx": 753,
+      "sentence": "it 's hard to imagine alan arkin being better than he is in this performance . ",
+      "label": 1,
+      "predicted_label": 1,
+      "probabilities": [
+        0.011092283762991428,
+        0.9889076352119446
+      ],
+      "num_tokens": 20
+    }
+  ],
+  "worked_example": {
+    "example_index": 0,
+    "tokens": [
+      "[CLS]",
+      "it",
+      "gets",
+      "onto",
+      "the",
+      "screen",
+      "just",
+      "about",
+      "as",
+      "much",
+      "of",
+      "the",
+      "novella",
+      "as",
+      "one",
+      "could",
+      "reasonably",
+      "expect",
+      ",",
+      "and",
+      "is",
+      "eng",
+      "##ross",
+      "##ing",
+      "and",
+      "moving",
+      "in",
+      "its",
+      "own",
+      "right",
+      ".",
+      "[SEP]"
+    ],
+    "last_layer_mean_cls_row": [
+      0.03855939954519272,
+      0.04029158875346184,
+      0.03481754660606384,
+      0.01481603179126978,
+      0.017599910497665405,
+      0.04536648094654083,
+      0.03064076602458954,
+      0.04509511590003967,
+      0.01538351271301508,
+      0.02219577133655548,
+      0.012107967399060726,
+      0.020093074068427086,
+      0.03097482956945896,
+      0.03755899518728256,
+      0.01484218891710043,
+      0.009769825264811516,
+      0.010128352791070938,
+      0.011572133749723434,
+      0.05328179523348808,
+      0.051929984241724014,
+      0.04671962931752205,
+      0.027942774817347527,
+      0.026916854083538055,
+      0.03924885764718056,
+      0.03798038139939308,
+      0.03736861050128937,
+      0.022667335346341133,
+      0.026444701477885246,
+      0.02481040172278881,
+      0.036523863673210144,
+      0.06421057879924774,
+      0.0521407313644886
+    ],
+    "rollout_cls_row": [
+      0.2807970345020294,
+      0.016985835507512093,
+      0.02012813650071621,
+      0.019980907440185547,
+      0.02692550979554653,
+      0.018197933211922646,
+      0.015558896586298943,
+      0.015143116004765034,
+      0.014957372099161148,
+      0.015350432135164738,
+      0.017813140526413918,
+      0.026480263099074364,
+      0.02700197696685791,
+      0.016093336045742035,
+      0.015499034896492958,
+      0.01419398095458746,
+      0.020515894517302513,
+      0.016772035509347916,
+      0.030149225145578384,
+      0.023619534447789192,
+      0.017338844016194344,
+      0.015874236822128296,
+      0.014012802392244339,
+      0.014683063142001629,
+      0.023805661126971245,
+      0.01686152257025242,
+      0.019846726208925247,
+      0.01829828880727291,
+      0.017460349947214127,
+      0.019833259284496307,
+      0.04545103758573532,
+      0.12437087297439575
+    ],
+    "ablation": {
+      "layer": -1,
+      "head": 0,
+      "selected_index": 30,
+      "selected_token": ".",
+      "original_probabilities": [
+        0.00029476708732545376,
+        0.9997052550315857
+      ],
+      "masked_probabilities": [
+        0.0003174748853780329,
+        0.9996825456619263
+      ]
+    }
+  }
+}
