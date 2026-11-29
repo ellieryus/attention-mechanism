@@ -8,8 +8,13 @@ blocks the call and shows stderr to the agent as the reason. Blocked:
   ``--force-if-includes``, combined short flags such as ``-uf``, and
   ``+refspec`` pushes;
 * merging a pull request directly: ``gh pr merge`` and ``gh api .../merge``;
-* any change to the protected baselines, whether through the Edit, Write,
-  MultiEdit or NotebookEdit tools or a shell command that writes to them.
+* any change to the protected baselines and tolerances, whether through the
+  Edit, Write, MultiEdit or NotebookEdit tools, a shell command that writes to
+  them, or ``make baseline`` (humans accept new baselines, agents do not);
+* ad-hoc verification code: ``python -c``, Python fed from stdin or a
+  heredoc, running a ``.py`` file outside the project's code directories, and
+  writing new ``.py`` files outside them. Agents verify with the fixed CLIs
+  (``make verify``, ``make eval``) or by adding a test under ``tests/``.
 
 Limitation: a program that writes a baseline without naming it on the command
 line (for example a script with a hard-coded output path) is not detected.
@@ -25,7 +30,26 @@ import shlex
 import sys
 from pathlib import Path
 
-PROTECTED = ("evals/baseline.json", "tests/fixtures/sst2_val_seed42.json")
+PROTECTED = (
+    "evals/baseline.json",
+    "evals/tolerances.yaml",
+    "tests/fixtures/sst2_val_seed42.json",
+)
+# Where Python code may live and be run from (everything else is ad hoc).
+CODE_LOCATIONS = (
+    "src/",
+    "tests/",
+    "app/",
+    "scripts/check_rules.py",
+    ".claude/hooks/guard.py",
+)
+PYTHON = re.compile(r"python(\d+(\.\d+)?)?")
+UV_RUN_OPTIONS_WITH_VALUE = {"--with", "--python", "-p", "--extra", "--group"}
+INTERPRETER_OPTIONS_WITH_VALUE = {"-W", "-X"}
+ADHOC_MESSAGE = (
+    "Ad-hoc Python is blocked. Verify with the fixed CLIs (`make verify`, "
+    "`make eval`, `make test`), or add a test under tests/. See CLAUDE.md."
+)
 FILE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELLS = {"sh", "bash", "zsh"}
 WRAPPERS = {"sudo", "command", "env", "time", "nohup", "exec"}
@@ -100,14 +124,63 @@ def _writes_protected(tokens: list[str], raw: str) -> str | None:
     return path
 
 
-def check_bash(command: str, depth: int = 0) -> str | None:
+def _relative(path: str, project_dir: Path) -> str | None:
+    """Project-relative POSIX path, or None if outside the project."""
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        candidate = project_dir / candidate
+    try:
+        return Path(os.path.normpath(candidate)).relative_to(project_dir).as_posix()
+    except ValueError:
+        return None
+
+
+def _is_code_location(path: str, project_dir: Path) -> bool:
+    relative = _relative(path, project_dir)
+    return relative is not None and relative.startswith(CODE_LOCATIONS)
+
+
+def _is_adhoc_python(tokens: list[str], project_dir: Path) -> bool:
+    if tokens[:2] == ["uv", "run"]:
+        tokens = tokens[2:]
+        while tokens and tokens[0].startswith("-"):
+            skip = 2 if tokens[0] in UV_RUN_OPTIONS_WITH_VALUE else 1
+            tokens = tokens[skip:]
+    if not tokens or not PYTHON.fullmatch(Path(tokens[0]).name):
+        return False
+    args = tokens[1:]
+    while args and args[0].startswith("-"):
+        if args[0] in ("-V", "--version", "-h", "--help"):
+            return False  # prints information, runs no code
+        if args[0] == "-m":
+            return False  # running a module (attnlab.verify, pytest, ...) is fine
+        if args[0] in ("-c", "-"):
+            return True
+        args = args[2:] if args[0] in INTERPRETER_OPTIONS_WITH_VALUE else args[1:]
+    if not args:
+        return True  # interactive, or code piped / heredoc'd on stdin
+    return not _is_code_location(args[0], project_dir)
+
+
+def _is_make_baseline(tokens: list[str]) -> bool:
+    return Path(tokens[0]).name in ("make", "gmake") and "baseline" in tokens[1:]
+
+
+def check_bash(command: str, project_dir: Path, depth: int = 0) -> str | None:
     for part in SEPARATORS.split(command):
         for tokens in _segments(part):
             if Path(tokens[0]).name in SHELLS and "-c" in tokens and depth < 3:
                 inner = tokens[tokens.index("-c") + 1 :]
-                reason = check_bash(" ".join(inner), depth + 1)
+                reason = check_bash(" ".join(inner), project_dir, depth + 1)
                 if reason:
                     return reason
+            if _is_adhoc_python(tokens, project_dir):
+                return ADHOC_MESSAGE
+            if _is_make_baseline(tokens):
+                return (
+                    "`make baseline` accepts new metrics as the baseline: only a "
+                    "human runs it. Report the eval diff and ask for review."
+                )
             if _is_force_push(tokens):
                 return (
                     "Force-pushing is blocked: it rewrites shared history. "
@@ -138,6 +211,8 @@ def check_file_tool(tool_input: dict, project_dir: Path) -> str | None:
     for path in PROTECTED:
         if resolved == Path(os.path.normpath(project_dir / path)):
             return f"{path} is a protected baseline: only a human changes it."
+    if resolved.suffix == ".py" and not _is_code_location(str(resolved), project_dir):
+        return ADHOC_MESSAGE
     return None
 
 
@@ -145,7 +220,7 @@ def decide(event: dict, project_dir: Path) -> str | None:
     tool = event.get("tool_name", "")
     tool_input = event.get("tool_input") or {}
     if tool == "Bash":
-        return check_bash(str(tool_input.get("command", "")))
+        return check_bash(str(tool_input.get("command", "")), project_dir)
     if tool in FILE_TOOLS:
         return check_file_tool(tool_input, project_dir)
     return None

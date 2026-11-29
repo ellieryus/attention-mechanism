@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import torch
 
+from attnlab.inference import forward_with_attention
+
 if TYPE_CHECKING:
     from transformers import PreTrainedTokenizerBase
 
@@ -54,6 +56,38 @@ def select_ablation_index(
     return max(candidates, key=lambda i: float(scores[i]))
 
 
+def special_mask(
+    tokenizer: PreTrainedTokenizerBase, input_ids: Sequence[int]
+) -> list[bool]:
+    """True where the token is special ([CLS], [SEP], [PAD], [UNK], ...)."""
+    special_ids = set(tokenizer.all_special_ids)
+    return [token_id in special_ids for token_id in input_ids]
+
+
+def masked_logits(
+    model: Callable[..., Any],
+    tokenizer: PreTrainedTokenizerBase,
+    input_ids: Sequence[int],
+    positions: Sequence[int],
+) -> np.ndarray:
+    """Logits after masking each position separately: ``(len(positions), classes)``.
+
+    All variants have the same length, so they run as one batch.
+    """
+    mask_id = tokenizer.mask_token_id
+    if not isinstance(mask_id, int):
+        raise ValueError(
+            "Attention-guided ablation needs a mask token; this tokenizer has "
+            "none (e.g. GPT-2). Ablation is BERT-only in this study."
+        )
+    batch = torch.tensor([list(input_ids)] * len(positions))
+    for row, position in enumerate(positions):
+        batch[row, position] = mask_id
+    with torch.inference_mode():
+        output = model(input_ids=batch, attention_mask=torch.ones_like(batch))
+    return output.logits.numpy()
+
+
 def attention_guided_ablation(
     model: Callable[..., Any],
     tokenizer: PreTrainedTokenizerBase,
@@ -63,34 +97,15 @@ def attention_guided_ablation(
     max_length: int = 128,
 ) -> AblationResult:
     """Mask the token that [CLS] attends to most in ``(layer, head)``."""
-    if tokenizer.mask_token_id is None:
-        raise ValueError(
-            "Attention-guided ablation needs a mask token; this tokenizer has "
-            "none (e.g. GPT-2). Ablation is BERT-only in this study."
-        )
-    inputs = tokenizer(
-        text, return_tensors="pt", truncation=True, max_length=max_length
-    )
-    with torch.inference_mode():
-        original = model(**inputs, output_attentions=True)
-
-    input_ids = inputs["input_ids"][0].tolist()
-    special_ids = set(tokenizer.all_special_ids)
-    cls_scores = original.attentions[layer][0, head, 0].tolist()
+    original = forward_with_attention(model, tokenizer, text, max_length)
     selected_index = select_ablation_index(
-        cls_scores, [token_id in special_ids for token_id in input_ids]
+        original.attention[layer, head, 0],
+        special_mask(tokenizer, original.input_ids),
     )
-
-    masked_inputs = {name: value.clone() for name, value in inputs.items()}
-    masked_inputs["input_ids"][0, selected_index] = tokenizer.mask_token_id
-    with torch.inference_mode():
-        masked = model(**masked_inputs)
-
-    tokens = tokenizer.convert_ids_to_tokens(input_ids)
-    assert isinstance(tokens, list)  # a list of ids always gives a list of tokens
+    masked = masked_logits(model, tokenizer, original.input_ids, [selected_index])
     return AblationResult(
-        tokens=tokens,
+        tokens=original.tokens,
         selected_index=selected_index,
-        original_logits=original.logits[0].numpy(),
-        masked_logits=masked.logits[0].numpy(),
+        original_logits=original.logits,
+        masked_logits=masked[0],
     )

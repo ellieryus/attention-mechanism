@@ -21,6 +21,7 @@ dependencies = [
     "scipy>=1.11",
     "captum>=0.8",
     "streamlit>=1.35",
+    "pyyaml>=6.0",
 ]
 
 [dependency-groups]
@@ -40,6 +41,7 @@ where = ["src"]
 testpaths = ["tests"]
 markers = [
     "integration: needs the cached textattack BERT checkpoint (skipped if absent)",
+    "app: Streamlit AppTest smoke run (python -m attnlab.verify app)",
 ]
 filterwarnings = ["ignore::DeprecationWarning"]
 
@@ -74,6 +76,8 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "src/attnlab/data.py" = ["TID251"]
+# The CLIs exist to print evidence; library modules stay print-free.
+"src/attnlab/{verify,evaluate,fetch}.py" = ["T20"]
 "tests/**" = ["ANN", "T20"]
 "scripts/**" = ["T20"]
 "notebooks/**" = ["T20", "ANN", "E501"]
@@ -122,3 +126,12 @@ source_modules = [
 ]
 forbidden_modules = ["datasets"]
 allow_indirect_imports = true
+
+# CPU-only torch on Linux (CI): the default Linux wheel pulls ~2.5 GB of CUDA.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

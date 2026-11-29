@@ -1,0 +1,22 @@
+# Allowed absolute drift |current - baseline| per metric before `make eval`
+# fails. Inference is deterministic on CPU, so tolerances only absorb
+# floating-point noise across machines/BLAS builds, never real changes.
+# Like the baseline, this file is protected: only a human edits it.
+
+default: 0.001
+
+metrics:
+  # A count over the dev pool: one example changing is a real change
+  # (1/436 = 0.0023), so no drift is allowed.
+  accuracy: 0.0
+  ablation_flip_rate: 0.0
+  random_ablation_flip_rate: 0.0
+  rollout_last_layer_top1_agreement: 0.0
+
+  # Means of continuous quantities: allow float noise only.
+  ablation_mean_prob_shift: 0.0005
+  random_ablation_mean_prob_shift: 0.0005
+  ablation_mean_margin_shift: 0.005
+  random_ablation_mean_margin_shift: 0.005
+  rollout_last_layer_spearman_mean: 0.001
+  attention_ig_spearman_mean: 0.01
