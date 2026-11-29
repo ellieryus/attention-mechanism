@@ -14,7 +14,7 @@ registered in pyplot's global state (no double display, no memory build-up).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -114,8 +114,8 @@ def plot_head_grid(
 
 
 def plot_probability_shift(
-    original: Sequence[float],
-    masked: Sequence[float],
+    original: Sequence[float] | np.ndarray,
+    masked: Sequence[float] | np.ndarray,
     class_names: Sequence[str],
     masked_token: str,
 ) -> Figure:
@@ -132,5 +132,30 @@ def plot_probability_shift(
     axis.set_title(f"Prediction before and after masking {masked_token!r}")
     axis.set_ylabel("Probability")
     axis.set_ylim(0, 1)
+    axis.legend()
+    return figure
+
+
+def plot_distributions(
+    series: Mapping[str, Sequence[float]],
+    title: str,
+    xlabel: str,
+    bins: int = 30,
+) -> Figure:
+    """Overlaid histograms, one per named series (NaNs are dropped)."""
+    figure = Figure(figsize=(7, 4), layout="tight")
+    axis = figure.subplots()
+    finite = {
+        name: np.asarray(values, dtype=float)[np.isfinite(values)]
+        for name, values in series.items()
+    }
+    non_empty = [values for values in finite.values() if len(values)]
+    pooled = np.concatenate(non_empty) if non_empty else np.zeros(1)
+    edges = np.histogram_bin_edges(pooled, bins).tolist()  # shared bins
+    for name, values in finite.items():
+        axis.hist(values, bins=edges, alpha=0.6, label=f"{name} (n={len(values)})")
+    axis.set_title(title)
+    axis.set_xlabel(xlabel)
+    axis.set_ylabel("Examples")
     axis.legend()
     return figure

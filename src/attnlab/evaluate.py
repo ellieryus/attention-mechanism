@@ -1,0 +1,331 @@
+"""Evaluation CLI: ``python -m attnlab.evaluate --split dev``.
+
+Writes ``reports/eval.json`` and ``reports/figures/*.png`` for the BERT/SST-2
+track, then compares the metrics with ``evals/baseline.json``.
+
+Exit codes: 0 = within tolerance (or approved via the ``metric-change``
+label), 1 = a metric moved, 2 = no comparison possible (missing baseline or
+different protocol).
+
+Only the dev split is accepted. GLUE "validation" also contains the held-out
+half, which only ``attnlab.final_eval`` may read.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import numpy as np
+import scipy
+import torch
+import transformers
+from scipy.stats import rankdata
+
+from attnlab import viz
+from attnlab.ablation import masked_logits, select_ablation_index, special_mask
+from attnlab.attention import aggregate_attention, attention_rollout
+from attnlab.baseline import (
+    METRIC_CHANGE_LABEL,
+    ProtocolMismatchError,
+    compare,
+    format_table,
+    load_json,
+    load_tolerances,
+    metric_change_approved,
+)
+from attnlab.config import EXPERIMENT_CONFIG, ExperimentConfig
+from attnlab.data import sample_split
+from attnlab.inference import ForwardResult, forward_with_attention
+from attnlab.models import load_track
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizerBase
+
+SCHEMA_VERSION = 1
+TRACK = "bert_sst2"
+ABLATION_LAYER = -1
+ABLATION_HEAD = 0
+RANDOM_DRAWS = 5
+NOT_IMPLEMENTED = ("attention_ig_spearman_mean",)
+METRIC_NAMES = (
+    "accuracy",
+    "ablation_flip_rate",
+    "ablation_mean_prob_shift",
+    "ablation_mean_margin_shift",
+    "random_ablation_flip_rate",
+    "random_ablation_mean_prob_shift",
+    "random_ablation_mean_margin_shift",
+    "rollout_last_layer_spearman_mean",
+    "rollout_last_layer_top1_agreement",
+    *NOT_IMPLEMENTED,
+)
+
+
+@dataclass(frozen=True)
+class ExampleScores:
+    idx: int
+    correct: bool
+    confidence: float
+    attention_flip: bool
+    attention_prob_shift: float
+    attention_margin_shift: float
+    random_flip_rate: float
+    random_prob_shift: float
+    random_margin_shift: float
+    rollout_spearman: float
+    rollout_top1_agrees: bool
+
+
+def _softmax(logits: np.ndarray) -> np.ndarray:
+    shifted = np.exp(logits - logits.max(axis=-1, keepdims=True))
+    return shifted / shifted.sum(axis=-1, keepdims=True)
+
+
+def _margin(logits: np.ndarray, label: int) -> np.ndarray:
+    """Logit of ``label`` minus the best other logit (per row)."""
+    others = np.delete(logits, label, axis=-1)
+    return logits[..., label] - others.max(axis=-1)
+
+
+def _rank_correlation(a: np.ndarray, b: np.ndarray) -> float:
+    """Spearman's rho: Pearson correlation of average ranks (ties averaged).
+
+    NaN when undefined: fewer than 3 tokens, or a constant vector.
+    """
+    if len(a) < 3 or np.ptp(a) == 0 or np.ptp(b) == 0:
+        return float("nan")
+    return float(np.corrcoef(rankdata(a), rankdata(b))[0, 1])
+
+
+def score_example(
+    model: Callable[..., Any],
+    tokenizer: PreTrainedTokenizerBase,
+    row: dict[str, Any],
+    result: ForwardResult,
+    seed: int,
+) -> ExampleScores:
+    """All per-example measurements for one already-run sentence."""
+    prediction = result.prediction
+    special = special_mask(tokenizer, result.input_ids)
+    content = np.flatnonzero(~np.asarray(special))
+
+    attention_index = select_ablation_index(
+        result.attention[ABLATION_LAYER, ABLATION_HEAD, 0], special
+    )
+    rng = np.random.default_rng([seed, int(row["idx"])])
+    draws = min(RANDOM_DRAWS, len(content))
+    random_positions = rng.choice(content, size=draws, replace=False).tolist()
+    logits = masked_logits(
+        model, tokenizer, result.input_ids, [attention_index, *random_positions]
+    )
+    probabilities = _softmax(logits)[:, prediction]
+    prob_shift = result.probabilities[prediction] - probabilities
+    margin_shift = _margin(result.logits, prediction) - _margin(logits, prediction)
+    flips = logits.argmax(axis=-1) != prediction
+
+    last_layer = aggregate_attention(result.attention, layer=-1, method="mean")[0]
+    rollout = attention_rollout(result.attention)[0]
+    return ExampleScores(
+        idx=int(row["idx"]),
+        correct=prediction == int(row["label"]),
+        confidence=float(result.probabilities[prediction]),
+        attention_flip=bool(flips[0]),
+        attention_prob_shift=float(prob_shift[0]),
+        attention_margin_shift=float(margin_shift[0]),
+        random_flip_rate=float(flips[1:].mean()),
+        random_prob_shift=float(prob_shift[1:].mean()),
+        random_margin_shift=float(margin_shift[1:].mean()),
+        rollout_spearman=_rank_correlation(rollout[content], last_layer[content]),
+        rollout_top1_agrees=bool(
+            np.argmax(rollout[content]) == np.argmax(last_layer[content])
+        ),
+    )
+
+
+def _mean(values: Sequence[float]) -> float:
+    return round(float(np.nanmean(values)), 6)
+
+
+def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
+    metrics: dict[str, float | None] = {
+        "accuracy": _mean([s.correct for s in scores]),
+        "ablation_flip_rate": _mean([s.attention_flip for s in scores]),
+        "ablation_mean_prob_shift": _mean([s.attention_prob_shift for s in scores]),
+        "ablation_mean_margin_shift": _mean([s.attention_margin_shift for s in scores]),
+        "random_ablation_flip_rate": _mean([s.random_flip_rate for s in scores]),
+        "random_ablation_mean_prob_shift": _mean([s.random_prob_shift for s in scores]),
+        "random_ablation_mean_margin_shift": _mean(
+            [s.random_margin_shift for s in scores]
+        ),
+        "rollout_last_layer_spearman_mean": _mean([s.rollout_spearman for s in scores]),
+        "rollout_last_layer_top1_agreement": _mean(
+            [s.rollout_top1_agrees for s in scores]
+        ),
+    }
+    metrics.update(dict.fromkeys(NOT_IMPLEMENTED))
+    assert tuple(metrics) == METRIC_NAMES
+    return metrics
+
+
+def save_figures(
+    scores: Sequence[ExampleScores], worked: ForwardResult, out_dir: Path
+) -> list[str]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    last_layer = aggregate_attention(worked.attention, layer=-1, method="mean")
+    figures = {
+        "ablation_prob_shift.png": viz.plot_distributions(
+            {
+                "attention-guided": [s.attention_prob_shift for s in scores],
+                "random token": [s.random_prob_shift for s in scores],
+            },
+            title="Drop in predicted-class probability after masking one token",
+            xlabel="Probability shift (positive = less confident)",
+        ),
+        "ablation_margin_shift.png": viz.plot_distributions(
+            {
+                "attention-guided": [s.attention_margin_shift for s in scores],
+                "random token": [s.random_margin_shift for s in scores],
+            },
+            title="Drop in logit margin after masking one token",
+            xlabel="Margin shift (positive = less confident)",
+        ),
+        "rollout_vs_last_layer_spearman.png": viz.plot_distributions(
+            {"Spearman": [s.rollout_spearman for s in scores]},
+            title="[CLS] attention: rollout vs last-layer mean (content tokens)",
+            xlabel="Spearman rank correlation",
+        ),
+        "worked_example_last_layer.png": viz.plot_attention_heatmap(
+            last_layer, worked.tokens, title="Worked example: last layer mean"
+        ),
+        "worked_example_rollout.png": viz.plot_attention_heatmap(
+            attention_rollout(worked.attention),
+            worked.tokens,
+            title="Worked example: attention rollout",
+        ),
+    }
+    for name, figure in figures.items():
+        figure.savefig(out_dir / name, dpi=110)
+    return sorted(str(out_dir / name) for name in figures)
+
+
+def evaluate(
+    config: ExperimentConfig = EXPERIMENT_CONFIG,
+    sample_size: int | None = None,
+    out_dir: Path = Path("reports"),
+) -> dict[str, Any]:
+    track = config.track(TRACK)
+    rows = sample_split(track, "dev", sample_size, config.partition_seed)
+    model, tokenizer = load_track(TRACK, config)
+
+    scores: list[ExampleScores] = []
+    worked: ForwardResult | None = None
+    for row in rows:
+        result = forward_with_attention(
+            model, tokenizer, row["sentence"], track.max_length
+        )
+        example = score_example(model, tokenizer, row, result, config.seed)
+        if worked is None and example.correct:
+            worked = result
+        scores.append(example)
+    if worked is None:
+        raise RuntimeError("No correctly classified example to plot.")
+
+    report = {
+        "schema_version": SCHEMA_VERSION,
+        "track": TRACK,
+        "split": "dev",
+        "n_examples": len(scores),
+        "protocol": {
+            "ablation_layer": ABLATION_LAYER,
+            "ablation_head": ABLATION_HEAD,
+            "random_draws": RANDOM_DRAWS,
+            "seed": config.seed,
+            "partition_seed": config.partition_seed,
+        },
+        "provenance": {
+            "model": track.model,
+            "model_revision": track.model_revision,
+            "dataset_revision": track.dataset_revision,
+            "torch": torch.__version__,
+            "transformers": transformers.__version__,
+            "scipy": scipy.__version__,
+        },
+        "metrics": aggregate(scores),
+        "not_implemented": list(NOT_IMPLEMENTED),
+        "figures": save_figures(scores, worked, out_dir / "figures"),
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "eval.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
+def check_against_baseline(
+    report: dict[str, Any], baseline_path: Path, tolerances_path: Path
+) -> int:
+    if not baseline_path.exists():
+        print(
+            f"\nNo baseline at {baseline_path}. A human creates it with "
+            "`make baseline` after reviewing reports/eval.json."
+        )
+        return 2
+    try:
+        diffs = compare(
+            report, load_json(baseline_path), load_tolerances(tolerances_path)
+        )
+    except ProtocolMismatchError as error:
+        print(f"\nCannot compare with the baseline: {error}")
+        return 2
+    print("\n" + format_table(diffs))
+    changed = [diff.name for diff in diffs if diff.changed]
+    if not changed:
+        print("\nAll metrics within tolerance of the baseline.")
+        return 0
+    if metric_change_approved():
+        print(
+            f"\n{len(changed)} metric(s) moved; PR is labelled "
+            f"'{METRIC_CHANGE_LABEL}', so this is reported for human review, "
+            "not failed."
+        )
+        return 0
+    print(
+        f"\nFAIL: {', '.join(changed)} moved beyond tolerance. If intended, "
+        f"label the PR '{METRIC_CHANGE_LABEL}' and a human updates the baseline."
+    )
+    return 1
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m attnlab.evaluate")
+    parser.add_argument(
+        "--split",
+        choices=["dev"],
+        default="dev",
+        help="only 'dev'; the held-out split is read by attnlab.final_eval only",
+    )
+    parser.add_argument("--sample-size", type=int, default=None)
+    parser.add_argument("--out-dir", type=Path, default=Path("reports"))
+    parser.add_argument("--baseline", type=Path, default=Path("evals/baseline.json"))
+    parser.add_argument(
+        "--tolerances", type=Path, default=Path("evals/tolerances.yaml")
+    )
+    args = parser.parse_args(argv)
+
+    report = evaluate(sample_size=args.sample_size, out_dir=args.out_dir)
+    print(f"wrote {args.out_dir / 'eval.json'} ({report['n_examples']} examples)")
+    for name, value in report["metrics"].items():
+        print(f"  {name:36s} {'not implemented' if value is None else value}")
+    return check_against_baseline(report, args.baseline, args.tolerances)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

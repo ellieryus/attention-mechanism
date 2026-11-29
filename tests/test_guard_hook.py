@@ -127,6 +127,74 @@ def test_block_message_explains_why():
     assert "Force-pushing is blocked" in result.stderr
 
 
+def test_make_baseline_and_tolerances_are_human_only():
+    assert bash("make baseline") == 2
+    assert bash("make eval && make baseline") == 2
+    tolerances = str(ROOT / "evals" / "tolerances.yaml")
+    assert run_hook("Edit", {"file_path": tolerances}).returncode == 2
+    assert bash("sed -i '' 's/0.001/0.5/' evals/tolerances.yaml") == 2
+    assert bash("cat evals/tolerances.yaml") == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python -c 'import attnlab; print(1)'",
+        "python3 - <<'EOF'\nprint('checking')\nEOF",
+        "uv run python <<EOF\nprint(1)\nEOF",
+        ".venv/bin/python -c 'print(1)'",
+        "uv run python -c 'print(1)'",
+        "uv run --with rich python -c 'print(1)'",
+        "python -I -c 'print(1)'",
+        "python /tmp/check_metrics.py",
+        "uv run python scratch_verify.py",
+        "python scripts/verify_quickly.py",
+        "cd src && python ../../elsewhere/x.py",
+    ],
+)
+def test_adhoc_python_is_blocked(command):
+    result = run_hook("Bash", {"command": command})
+    assert result.returncode == 2
+    assert "Ad-hoc Python is blocked" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uv run python -m attnlab.verify",
+        "uv run python -m attnlab.evaluate --split dev",
+        "python -m pytest -q tests/test_data.py",
+        "uv run python scripts/check_rules.py",
+        "uv run python tests/test_data.py",
+        "make verify",
+        "make eval",
+        "uv run pytest -q",
+        "uv run streamlit run app/main.py",
+        "python3 --version",
+    ],
+)
+def test_fixed_entry_points_are_allowed(command):
+    assert bash(command) == 0, command
+
+
+@pytest.mark.parametrize(
+    ("path", "blocked"),
+    [
+        ("/tmp/verify_eval.py", True),
+        ("scripts/quick_check.py", True),
+        ("check.py", True),
+        ("src/attnlab/integrated_gradients.py", False),
+        ("tests/test_integrated_gradients.py", False),
+        ("app/main.py", False),
+        ("README.md", False),
+        ("/tmp/notes.txt", False),
+    ],
+)
+def test_new_python_files_only_in_code_locations(path, blocked):
+    full = path if path.startswith("/") else str(ROOT / path)
+    assert (run_hook("Write", {"file_path": full}).returncode == 2) is blocked
+
+
 def test_garbage_input_does_not_block():
     result = subprocess.run(
         [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True,

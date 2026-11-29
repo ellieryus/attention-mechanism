@@ -21,6 +21,7 @@ from transformers import (
 from attnlab.config import EXPERIMENT_CONFIG, ExperimentConfig, TrackConfig
 
 ATTN_IMPLEMENTATION = "eager"
+LoadedTrack = tuple[PreTrainedModel, PreTrainedTokenizerBase]
 
 _MODEL_CLASSES = {
     "sequence-classification": AutoModelForSequenceClassification,
@@ -28,15 +29,13 @@ _MODEL_CLASSES = {
 }
 
 
-def load_track(
-    track: str, config: ExperimentConfig = EXPERIMENT_CONFIG
-) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
+def load_track(track: str, config: ExperimentConfig = EXPERIMENT_CONFIG) -> LoadedTrack:
     """Return ``(model, tokenizer)`` for a track name such as ``"bert_sst2"``."""
     return _load(config.track(track))
 
 
 @cache
-def _load(track: TrackConfig) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
+def _load(track: TrackConfig) -> LoadedTrack:
     model_class = _MODEL_CLASSES[track.kind]
     tokenizer = AutoTokenizer.from_pretrained(
         track.model, revision=track.model_revision

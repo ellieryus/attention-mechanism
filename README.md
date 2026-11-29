@@ -56,9 +56,24 @@ code (commit `ddb5553`) and is the reference every refactor must reproduce.
 | `scripts/check_rules.py` | R1 test split only in `final_eval`; R2 `from_pretrained` only in `models.py`; R3 notebooks never redefine an `attnlab` function; R4 no `.show()` |
 
 `.claude/settings.json` adds a Claude Code `PreToolUse` hook
-(`.claude/hooks/guard.py`) that blocks force pushes, `gh pr merge`, and any
-agent edit to the baselines (`evals/baseline.json`,
-`tests/fixtures/sst2_val_seed42.json`). Only a human changes a baseline.
+(`.claude/hooks/guard.py`) that blocks force pushes, `gh pr merge`,
+`make baseline`, ad-hoc Python (`python -c`, heredocs, out-of-tree scripts),
+and any agent edit to `evals/baseline.json`, `evals/tolerances.yaml` or
+`tests/fixtures/sst2_val_seed42.json`. Agent rules are in `CLAUDE.md`.
+
+## Verification: evidence, not diffs
+
+| Command | What it does | Evidence |
+|---|---|---|
+| `make verify` | lint, tests, Streamlit smoke run (`AppTest`: app loads, each model selectable, a custom sentence renders heatmaps) | `reports/verify.json` |
+| `make eval` | BERT/SST-2 dev metrics (accuracy, attention-guided vs random-token ablation, rollout vs last layer; IG Spearman once implemented) + figures, compared with `evals/baseline.json` | `reports/eval.json`, `reports/figures/` |
+| `make baseline` | **human only**: accept `reports/eval.json` as the new baseline | `evals/baseline.json` |
+
+`make eval` exits 1 if any metric moves beyond `evals/tolerances.yaml`, unless
+it runs in CI for a PR labelled `metric-change` (then it prints the diff for
+review). It exits 2 if there is no baseline or the protocol differs. Only the
+`dev` split is accepted: GLUE validation also holds the held-out half.
+CI (`.github/workflows/verify.yml`) runs `make verify` and `make eval` on every PR.
 
 ## Setup
 
@@ -67,12 +82,12 @@ versions that produced the golden fixture.
 
 ```bash
 make install     # uv sync -> .venv
-make test        # all tests (about 5 s once models are cached)
+make fetch       # download pinned models + data (the only online step)
+make verify      # lint + tests + app smoke run
+make eval        # metrics + figures, gated against the baseline
 make notebook    # execute notebooks/exploration.ipynb top to bottom
 make app         # streamlit run app/main.py
 ```
 
-`make test` and `make notebook` run offline (`HF_HUB_OFFLINE=1`) against the
-local HuggingFace cache. The first time, download the pinned revisions once
-with the environment variables unset. Golden tests are skipped if the BERT
-checkpoint is not cached.
+Everything except `make fetch` runs offline (`HF_HUB_OFFLINE=1`) against the
+pinned revisions in the local HuggingFace cache.
