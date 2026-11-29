@@ -3,44 +3,48 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "attention-mechanism"
+name = "attnlab"
 version = "0.1.0"
-description = "An educational exploration of attention mechanisms in Transformer models."
+description = "Do attention weights explain predictions? BERT (SST-2) and GPT-2 (WikiText-2)."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12,<3.13"
+# The numerical stack is pinned to the versions that produced the golden
+# fixture (tests/fixtures/sst2_val_seed42.json). Change them only together
+# with a re-validated fixture.
 dependencies = [
-    "captum>=0.7",
-    "datasets>=2.20",
+    "torch==2.8.0",
+    "transformers==5.16.1",
+    "datasets==5.0.1",
+    "numpy==2.3.2",
+    "pandas==2.3.2",
     "matplotlib>=3.8",
-    "numpy>=1.26",
-    "pandas>=2.2",
     "scipy>=1.11",
+    "captum>=0.8",
     "streamlit>=1.35",
-    "torch>=2.1",
-    "transformers>=4.40",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "black>=24.0",
     "pytest>=8.0",
-    "ruff>=0.5",
-    "pre-commit>=3.7",
+    "ruff>=0.6",
+    "nbconvert>=7.16",
+    "ipykernel>=6.29",
 ]
 
-[tool.setuptools]
-packages = ["app", "config", "core", "models", "viz"]
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]
-
-[tool.black]
-line-length = 88
+markers = [
+    "integration: needs the cached textattack BERT checkpoint (skipped if absent)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
 line-length = 88
-target-version = "py310"
+target-version = "py312"
+extend-include = ["*.ipynb"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP"]
+select = ["E", "F", "I", "UP", "B"]

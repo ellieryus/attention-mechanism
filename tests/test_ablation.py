@@ -1,0 +1,67 @@
+"""Invariant: ablation never masks a special token."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from attnlab.ablation import attention_guided_ablation, select_ablation_index
+
+
+def test_special_tokens_are_skipped_even_with_the_highest_score():
+    # [CLS] and [SEP] get the most attention, as they often do in BERT.
+    scores = [0.50, 0.05, 0.10, 0.05, 0.30]
+    special = [True, False, False, False, True]
+    assert select_ablation_index(scores, special) == 2
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_selection_is_never_special_on_random_inputs(seed):
+    rng = np.random.default_rng(seed)
+    length = int(rng.integers(3, 30))
+    special = rng.random(length) < 0.3
+    special[0] = special[-1] = True  # [CLS] ... [SEP]
+    special[int(rng.integers(1, length - 1))] = False  # at least one content token
+    scores = rng.random(length)
+    index = select_ablation_index(scores, special)
+    assert not special[index]
+    assert scores[index] == max(
+        s for s, sp in zip(scores, special, strict=True) if not sp
+    )
+
+
+def test_only_special_tokens_raises_a_clear_error():
+    with pytest.raises(ValueError, match="No non-special token"):
+        select_ablation_index([0.5, 0.5], [True, True])
+
+
+def test_ablation_masks_exactly_one_content_token(tiny_bert, tiny_tokenizer):
+    seen = []
+
+    def recording_model(**inputs):
+        seen.append(inputs["input_ids"][0].clone())
+        return tiny_bert(**inputs)
+
+    result = attention_guided_ablation(
+        recording_model, tiny_tokenizer, "the film is not very good ."
+    )
+    original, masked = seen
+    changed = (original != masked).nonzero().flatten().tolist()
+    assert changed == [result.selected_index]
+    assert masked[result.selected_index] == tiny_tokenizer.mask_token_id
+    assert original[result.selected_index] not in tiny_tokenizer.all_special_ids
+    assert result.selected_token not in tiny_tokenizer.all_special_tokens
+    np.testing.assert_allclose(result.original_probabilities.sum(), 1.0, atol=1e-6)
+
+
+def test_empty_text_raises_instead_of_crashing(tiny_bert, tiny_tokenizer):
+    with pytest.raises(ValueError, match="No non-special token"):
+        attention_guided_ablation(tiny_bert, tiny_tokenizer, "")
+
+
+def test_tokenizer_without_mask_token_is_rejected(tiny_bert, tiny_tokenizer):
+    class NoMask:
+        mask_token_id = None
+
+    with pytest.raises(ValueError, match="BERT-only"):
+        attention_guided_ablation(tiny_bert, NoMask(), "the film")

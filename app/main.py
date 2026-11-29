@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from attnlab.config import EXPERIMENT_CONFIG
+
 st.set_page_config(page_title="Transformer Attention Explorer", layout="wide")
 
 
@@ -26,7 +28,9 @@ def render_reliability_tab(text: str, model_name: str) -> None:
 def main() -> None:
     """Render the application shell without wiring business logic yet."""
     st.title("Understanding NLP through Transformer Attention")
-    model_name = st.selectbox("Model", ["bert-base-uncased", "gpt2"])
+    model_name = st.selectbox(
+        "Track", [track.name for track in EXPERIMENT_CONFIG.tracks]
+    )
     text = st.text_area(
         "Input text", "The model's attention is not automatically an explanation."
     )

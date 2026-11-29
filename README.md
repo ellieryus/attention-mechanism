@@ -1,66 +1,64 @@
 # Understanding NLP by Exploring Attention Mechanisms in Transformer Models
 
-McGill independent study project, 1.5 credits, planned for approximately six weeks.
-
-This project will become an interactive Streamlit app for exploring attention weights in BERT, GPT-2, and potentially other HuggingFace Transformer models. The research question is:
+McGill independent study project (1.5 credits). An interactive Streamlit tool
+that visualizes attention in BERT (SST-2) and GPT-2 (WikiText-2), plus a
+critical evaluation of one question:
 
 > Do attention weights reliably explain model predictions?
 
-The initial repository is intentionally scaffold-only. Core mathematics and model wiring are left as explicit stubs so the implementation can develop alongside the study of the methods.
-
-## Architecture
+## Layout
 
 ```text
-app/       Streamlit presentation only. It owns controls, tabs, and display states.
-core/      Domain contracts and future attention extraction, aggregation, tokenization,
-           and reliability evaluation logic.
-models/    HuggingFace loading and caching adapters behind a ModelProvider interface.
-viz/       Chart builders that accept plain data and return chart objects.
-tests/     Unit tests mirroring core/ and models/.
-notebooks/ Scratch experiments. Nothing here is imported by the app.
-reports/   Methodology, findings, figures, and evaluation notes.
-config/    Model registry and project configuration.
+src/attnlab/        all stable logic
+  config.py         frozen ExperimentConfig: seeds, pinned model/dataset revisions, splits
+  data.py           set_seed, sample_split, prepare_datasets (test split guarded)
+  models.py         load_track(track) -> (model, tokenizer); the only model loader, eager attention
+  inference.py      forward passes -> results table + attention as NumPy (layers, heads, q, k)
+  attention.py      pure NumPy: aggregation, rollout, toy scaled dot-product attention
+  ablation.py       attention-guided ablation (never masks special tokens)
+  viz.py            plots from arrays/tables; returns matplotlib Figures
+  final_eval.py     the only entry point allowed to read the held-out test split
+notebooks/          exploration.ipynb: narrative + calls into attnlab (no function definitions)
+app/                Streamlit UI (thin consumer of attnlab)
+tests/              one test module per invariant; fixtures/ holds the golden baseline
+reports/            methodology, findings, figures
 ```
 
-The dependency direction is deliberately one-way: `app` will call `core`, `models`, and `viz`; visualization builders will not import Streamlit; and the research protocols in `core/evaluation.py` will not depend on a particular visualization library.
+## Splits
 
-## Complexity expectations
+The code only knows the logical splits `dev` and `test`. GLUE SST-2 test labels
+are hidden, so for SST-2 both are carved from the labelled validation split
+(872 rows, shuffled once with `partition_seed=42`): rows 0-435 are dev, rows
+436-871 are held out. Reading `test` anywhere except `attnlab.final_eval`
+raises `TestSplitAccessError`.
 
-Constant time is appropriate for small registry lookups and average case cache access. It is not possible for the main workload: tokenization, Transformer inference, attention matrices, correlation, ablation, and chart rendering all depend on the input size or model dimensions. The implementation should avoid unnecessary passes and copies, but it should report honest complexity rather than forcing every operation into O(1).
+## Invariants (enforced by `make test`)
 
-The intended structure keeps repeated work visible. Model objects are cached by name, attention extraction happens once per requested input, and visualization receives already prepared data. Future experiments should measure memory use as well as runtime because attention storage grows with sequence length and the number of layers and heads.
+| Invariant | Tests |
+|---|---|
+| Test split is read only via `attnlab.final_eval` | `test_data.py`, `test_architecture.py` |
+| Every model is loaded by `load_track`, eager attention, eval mode | `test_models.py`, `test_architecture.py` |
+| `viz` never loads models or data, only plots arrays/tables | `test_viz.py`, `test_architecture.py` |
+| Attention and rollout rows sum to 1 (max-over-heads is documented as not normalized) | `test_attention.py`, `test_golden.py` |
+| Ablation never masks a special token | `test_ablation.py` |
+| Same seed gives the same samples and predictions (dev accuracy 0.93 on 100 SST-2 rows) | `test_data.py`, `test_golden.py` |
 
-## Research protocol scaffold
+`tests/fixtures/sst2_val_seed42.json` was captured from the original notebook
+code (commit `ddb5553`) and is the reference every refactor must reproduce.
 
-`core/evaluation.py` defines a shared `ReliabilityTest` interface and three planned protocols:
+## Setup
 
-1. `AblationTest` masks high-attention tokens and measures prediction or logit shift.
-2. `GradientCorrelationTest` compares attention with Integrated Gradients or a similar saliency method.
-3. `AttentionRolloutTest` compares last-layer attention with cross-layer rollout.
-
-`ReliabilityResult` gives the tests a comparable result shape while leaving the score, threshold, and supporting data decisions open.
-
-## Local setup
+Requires [uv](https://docs.astral.sh/uv/). The numerical stack is pinned to the
+versions that produced the golden fixture.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[dev]"
-pre-commit install
+make install     # uv sync -> .venv
+make test        # all tests (about 5 s once models are cached)
+make notebook    # execute notebooks/exploration.ipynb top to bottom
+make app         # streamlit run app/main.py
 ```
 
-Run the scaffold tests:
-
-```bash
-pytest
-```
-
-Launch the UI stub:
-
-```bash
-streamlit run app/main.py
-```
-
-## Six-week direction
-
-Use the notebooks for controlled experiments, move stable domain behavior into `core/`, keep model-specific loading in `models/`, and record methodological decisions in `reports/`. The final deliverables are the deployed web app, source code, and a report covering methodology, findings, and implications for machine-learning explainability.
+`make test` and `make notebook` run offline (`HF_HUB_OFFLINE=1`) against the
+local HuggingFace cache. The first time, download the pinned revisions once
+with the environment variables unset. Golden tests are skipped if the BERT
+checkpoint is not cached.
