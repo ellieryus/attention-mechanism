@@ -18,14 +18,16 @@ ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude" / "hooks" / "guard.py"
 
 
-def run_hook(tool: str, tool_input: dict) -> subprocess.CompletedProcess[str]:
-    event = {"tool_name": tool, "tool_input": tool_input, "cwd": str(ROOT)}
+def run_hook(
+    tool: str, tool_input: dict, project: Path = ROOT
+) -> subprocess.CompletedProcess[str]:
+    event = {"tool_name": tool, "tool_input": tool_input, "cwd": str(project)}
     return subprocess.run(
         [sys.executable, str(HOOK)],
         input=json.dumps(event),
         capture_output=True,
         text=True,
-        env={"CLAUDE_PROJECT_DIR": str(ROOT), "PATH": "/usr/bin:/bin"},
+        env={"CLAUDE_PROJECT_DIR": str(project), "PATH": "/usr/bin:/bin"},
         check=False,
     )
 
@@ -193,6 +195,84 @@ def test_fixed_entry_points_are_allowed(command):
 def test_new_python_files_only_in_code_locations(path, blocked):
     full = path if path.startswith("/") else str(ROOT / path)
     assert (run_hook("Write", {"file_path": full}).returncode == 2) is blocked
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh pr create --title t --body b --label metric-change",
+        "gh pr create -t t -b b -l docs,metric-change",
+        "gh pr edit 7 --add-label metric-change",
+        "gh pr edit 7 --add-label=metric-change",
+    ],
+)
+def test_metric_change_label_is_human_only(command):
+    assert bash(command) == 2
+
+
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
+    """A git repo with one commit, standing in for the project directory."""
+    for args in (["init", "-q"], ["commit", "-q", "--allow-empty", "-m", "x"]):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@e.com", *args],
+            cwd=tmp_path,
+            check=True,
+        )
+    return tmp_path
+
+
+def write_pr_check(project: Path, eligible: bool, head: str | None = None) -> None:
+    current = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    (project / "reports").mkdir(exist_ok=True)
+    (project / "reports" / "pr-check.json").write_text(
+        json.dumps(
+            {
+                "git": {"head": head or current},
+                "low_risk_eligible": eligible,
+                "risk_reasons": [] if eligible else ["metrics moved: accuracy"],
+            }
+        )
+    )
+
+
+LOW_RISK = "gh pr create --title t --body b --label low-risk"
+
+
+def test_low_risk_needs_pr_check(project):
+    assert run_hook("Bash", {"command": LOW_RISK}, project).returncode == 2
+
+
+def test_low_risk_allowed_when_eligible_at_head(project):
+    write_pr_check(project, eligible=True)
+    assert run_hook("Bash", {"command": LOW_RISK}, project).returncode == 0
+    edit = "gh pr edit 3 --add-label low-risk"
+    assert run_hook("Bash", {"command": edit}, project).returncode == 0
+
+
+def test_low_risk_blocked_when_not_eligible(project):
+    write_pr_check(project, eligible=False)
+    result = run_hook("Bash", {"command": LOW_RISK}, project)
+    assert result.returncode == 2
+    assert "metrics moved: accuracy" in result.stderr
+
+
+def test_low_risk_blocked_when_pr_check_is_stale(project):
+    write_pr_check(project, eligible=True, head="0" * 40)
+    result = run_hook("Bash", {"command": LOW_RISK}, project)
+    assert result.returncode == 2
+    assert "another commit" in result.stderr
+
+
+def test_unlabelled_pr_is_allowed(project):
+    command = "gh pr create --title t --body b"
+    assert run_hook("Bash", {"command": command}, project).returncode == 0
 
 
 def test_garbage_input_does_not_block():

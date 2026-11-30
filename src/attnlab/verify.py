@@ -24,6 +24,8 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from attnlab.gitstate import git_state
+
 ROOT = Path(__file__).resolve().parents[2]
 BIN = Path(sys.executable).parent
 PY_PATHS = ["src", "tests", "app", "scripts", "notebooks", ".claude/hooks"]
@@ -122,9 +124,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(render(results))
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(
-        json.dumps({"steps": [asdict(step) for step in results]}, indent=2) + "\n"
-    )
+    evidence = {
+        "git": git_state(ROOT).as_dict(),
+        "steps": [asdict(step) for step in results],
+    }
+    args.report.write_text(json.dumps(evidence, indent=2) + "\n")
     return 0 if all(step.passed for step in results) else 1
 
 

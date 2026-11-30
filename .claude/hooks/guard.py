@@ -8,6 +8,9 @@ blocks the call and shows stderr to the agent as the reason. Blocked:
   ``--force-if-includes``, combined short flags such as ``-uf``, and
   ``+refspec`` pushes;
 * merging a pull request directly: ``gh pr merge`` and ``gh api .../merge``;
+* PR labels that only a human or the evidence may grant: ``metric-change``
+  always; ``low-risk`` unless reports/pr-check.json, written at the current
+  commit by ``make pr-check``, says the PR is eligible;
 * any change to the protected baselines and tolerances, whether through the
   Edit, Write, MultiEdit or NotebookEdit tools, a shell command that writes to
   them, or ``make baseline`` (humans accept new baselines, agents do not);
@@ -27,6 +30,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -162,6 +166,48 @@ def _is_adhoc_python(tokens: list[str], project_dir: Path) -> bool:
     return not _is_code_location(args[0], project_dir)
 
 
+def _labels(tokens: list[str]) -> set[str]:
+    """Labels a ``gh`` command would add (``--label``/``-l``/``--add-label``)."""
+    labels: set[str] = set()
+    for i, token in enumerate(tokens):
+        name, _, inline = token.partition("=")
+        if name in ("--label", "-l", "--add-label"):
+            value = inline or (tokens[i + 1] if i + 1 < len(tokens) else "")
+            labels.update(part.strip() for part in value.split(","))
+    return labels
+
+
+def _label_block_reason(tokens: list[str], project_dir: Path) -> str | None:
+    if tokens[0] != "gh":
+        return None
+    labels = _labels(tokens)
+    if "metric-change" in labels:
+        return (
+            "Only a human applies `metric-change`: it accepts moved metrics. "
+            "Report the eval diff in the PR and ask for the label."
+        )
+    if "low-risk" not in labels:
+        return None
+    check = project_dir / "reports" / "pr-check.json"
+    try:
+        result = json.loads(check.read_text())
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=project_dir,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return "`low-risk` needs reports/pr-check.json: run `make pr-check` first."
+    if result.get("git", {}).get("head") != head:
+        return "reports/pr-check.json is from another commit: run `make pr-check`."
+    if not result.get("low_risk_eligible"):
+        reasons = "; ".join(result.get("risk_reasons") or result.get("problems") or [])
+        return f"Not eligible for `low-risk` ({reasons}). Leave it unlabelled."
+    return None
+
+
 def _is_make_baseline(tokens: list[str]) -> bool:
     return Path(tokens[0]).name in ("make", "gmake") and "baseline" in tokens[1:]
 
@@ -176,6 +222,9 @@ def check_bash(command: str, project_dir: Path, depth: int = 0) -> str | None:
                     return reason
             if _is_adhoc_python(tokens, project_dir):
                 return ADHOC_MESSAGE
+            label_reason = _label_block_reason(tokens, project_dir)
+            if label_reason:
+                return label_reason
             if _is_make_baseline(tokens):
                 return (
                     "`make baseline` accepts new metrics as the baseline: only a "

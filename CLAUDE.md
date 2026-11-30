@@ -1,34 +1,65 @@
-# Rules for agents working in this repo
+# attnlab: do attention weights explain predictions?
 
-The human reviews **evidence, not diffs**. Evidence comes only from the fixed
-CLIs below; their output is what goes in a PR description.
+McGill independent study. A Streamlit tool visualizing attention in BERT
+(SST-2) and GPT-2 (WikiText-2), plus a critical evaluation of whether attention
+tracks model behaviour (ablation vs random, rollout, Integrated Gradients).
+Graded on critical evaluation, the final report, and reliable code. The human
+reviews **evidence, not diffs**.
 
-## Verify with the fixed CLIs, never ad-hoc scripts
+## Package map (`src/attnlab/`)
 
-| Question | Command | Evidence |
-|---|---|---|
-| Does it lint, pass tests, and run? | `make verify` (`python -m attnlab.verify`) | `reports/verify.json` |
-| Did any metric move? | `make eval` (`python -m attnlab.evaluate --split dev`) | `reports/eval.json`, `reports/figures/` |
-| One step only | `make lint`, `make test` | |
+| Module | Role |
+|---|---|
+| `config` | frozen experiment config, pinned model/dataset revisions, dev/test splits |
+| `data` | sampling; refuses the test split outside `final_eval` |
+| `models` | `load_track`: the only model loader (eager attention, eval mode) |
+| `inference` | `forward_with_attention`: the only forward pass; attention as NumPy |
+| `attention` | pure NumPy: aggregation, rollout |
+| `ablation` | attention-guided and batched masked ablation |
+| `viz` | plots from arrays only; returns Figures |
+| `evaluate`, `baseline` | metrics, figures, gate against `evals/baseline.json` |
+| `verify`, `pr_check`, `report` | evidence CLIs (below) |
+| `final_eval` | the single held-out entry point |
 
-- Do not write throwaway verification code (`python -c`, heredocs, scratch
-  `.py` files). If something needs checking, add a test under `tests/` so it
-  keeps being checked. The PreToolUse hook (`.claude/hooks/guard.py`) blocks
-  inline and out-of-tree Python.
-- `make fetch` is the only online step; everything else runs offline against
-  the pinned revisions in `src/attnlab/config.py`.
+`app/main.py` (Streamlit) and `notebooks/` only call `attnlab`.
 
-## Humans only
+## Before every PR
 
-- `evals/baseline.json`, `evals/tolerances.yaml` and
-  `tests/fixtures/sst2_val_seed42.json`: never edit, move or regenerate them.
-  `make baseline` is for humans. If `make eval` reports a metric change you
-  intended, say so in the PR and ask for the `metric-change` label.
-- No force pushes, no `gh pr merge`.
+1. Commit, then `make verify` and `make eval`.
+2. `make pr-check`: confirms the evidence is from this commit, shows the metric
+   diff, says whether `low-risk` applies. Paste its output in the PR.
+Skills: `verify-change`, `open-pr`, `new-experiment` (in `.claude/skills/`).
 
-## Invariants (see README)
+## Rules, and what enforces them
 
-Test split only via `attnlab.final_eval`; models only via
-`attnlab.models.load_track` (eager attention); `attnlab.viz` only plots arrays;
-attention/rollout rows sum to 1; ablation never masks special tokens; same
-seed gives the same samples and predictions.
+| Rule | Enforced by |
+|---|---|
+| Never touch the test split | `data` guard + check_rules R1 |
+| Load models only via `load_track` | check_rules R2, import-linter |
+| `viz` never loads models or data | import-linter |
+| Attention/rollout rows sum to 1; ablation never masks special tokens | tests |
+| Same seed gives same samples and predictions | golden test, `make eval` determinism |
+| Never claim attention *is* an explanation; report evidence and limits | check_rules R5 (prose), `reviewer` agent |
+| Never invent numbers: drafts use `{{metric}}` placeholders | check_rules R6, `make report` |
+| No ad-hoc verification scripts (`python -c`, heredocs, scratch `.py`) | hook |
+| Baseline, tolerances, golden fixture, `make baseline`: humans only | hook |
+| `metric-change` label: humans only; `low-risk` only if `pr-check` allows | hook |
+| No force push, no `gh pr merge` | hook |
+
+If a metric moves on purpose, say so in the PR and ask the human for the
+`metric-change` label and a new baseline.
+
+## Writing about results
+
+State what was measured, on which split and n, against which baseline
+(random-token ablation), and the limits (one head, masking shifts the input
+distribution, no confidence intervals yet). "Attention-guided masking flipped
+more predictions than random masking" is evidence; "attention explains the
+prediction" is a claim this project does not make.
+
+## When the human corrects you
+
+First ask: can this correction become a test, a lint rule (`check_rules.py`,
+ruff, import-linter) or a hook check instead of a line here? Prefer that, add
+a planted-violation test proving it fires, and only add prose when the rule
+cannot be checked mechanically.

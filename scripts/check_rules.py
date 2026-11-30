@@ -15,12 +15,25 @@ R3  A notebook code cell never defines a function or class whose name
     already exists in attnlab (one implementation of each thing).
 R4  Nothing calls ``.show()``: plots return Figures (``plt.show`` would
     print nothing in Streamlit and leak figures in tests).
+
+Rules on prose (Markdown files and notebook Markdown cells):
+
+R5  No overclaiming: a sentence may not assert that attention *is* an
+    explanation, that attention *explains* a prediction, or that a result
+    *proves* something about attention. Sentences (joined across wrapped
+    lines) that negate or question the claim (not, never, whether, does,
+    can, ...) are fine. A sentence containing ``<!-- claim-ok -->`` is
+    exempt (e.g. quoting a paper to rebut it).
+R6  Report drafts (reports/drafts/*.md) contain no hand-written decimal
+    numbers. Every value is a ``{{placeholder}}`` that ``make report`` fills
+    from reports/eval.json, so a draft cannot invent or mistype a metric.
 """
 
 from __future__ import annotations
 
 import ast
 import json
+import re
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -187,6 +200,107 @@ def check_show(source: Source) -> Iterator[Violation]:
             )
 
 
+# --- prose rules -------------------------------------------------------------
+
+PROSE_SKIP_DIRS = {".venv", ".git", "node_modules", ".pytest_cache", ".ruff_cache"}
+DRAFTS = "reports/drafts/"
+CLAIM_OK = "<!-- claim-ok -->"
+ATTENTION = r"attention(?:[- ](?:weights?|scores?|maps?|patterns?|heads?))?"
+OVERCLAIMS = [
+    re.compile(
+        rf"\b{ATTENTION}\s+(?:is|are)\s+(?:an?\s+|the\s+)?"
+        r"(?:faithful\s+|reliable\s+|true\s+|valid\s+)?explanations?\b",
+        re.IGNORECASE,
+    ),
+    re.compile(rf"\b{ATTENTION}\s+(?:explains?|explained)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:proves?|proven|proved)\s+(?:that\s+)?(?:the\s+)?attention\b",
+        re.IGNORECASE,
+    ),
+]
+HEDGES = re.compile(
+    r"\b(?:not|never|no|whether|if|does|do|did|can|could|may|might|"
+    r"cannot|claim|claims|assume|assumes)\b|n't|\?",
+    re.IGNORECASE,
+)
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n\s*\n")
+PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
+DECIMAL = re.compile(r"(?<![\w.])\d*\.\d+(?![\w.])")
+
+
+@dataclass(frozen=True)
+class Prose:
+    path: str
+    lines: list[str]  # (cell-flattened for notebooks)
+
+
+def load_prose(root: Path) -> list[Prose]:
+    documents = []
+    for path in sorted(root.rglob("*.md")):
+        if PROSE_SKIP_DIRS & set(path.relative_to(root).parts):
+            continue
+        documents.append(
+            Prose(path.relative_to(root).as_posix(), path.read_text().splitlines())
+        )
+    for path in sorted((root / "notebooks").glob("*.ipynb")):
+        lines: list[str] = []
+        for cell in json.loads(path.read_text())["cells"]:
+            if cell["cell_type"] == "markdown":
+                source = cell["source"]
+                text = "".join(source) if isinstance(source, list) else source
+                lines += [*text.splitlines(), ""]
+        documents.append(Prose(path.relative_to(root).as_posix(), lines))
+    return documents
+
+
+def _paragraphs(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """(first line number, text) per block of non-blank lines.
+
+    Sentences wrap across lines in Markdown, so a hedge on the next line
+    ("... is a claim we do\\nnot make.") must be seen with its claim.
+    """
+    start, block = 0, []
+    for number, line in enumerate([*lines, ""], start=1):
+        if line.strip():
+            start = start or number
+            block.append(line.strip())
+        elif block:
+            yield start, " ".join(block)
+            start, block = 0, []
+
+
+def check_overclaims(document: Prose) -> Iterator[Violation]:
+    for number, paragraph in _paragraphs(document.lines):
+        for sentence in SENTENCE_END.split(paragraph):
+            if CLAIM_OK in sentence or HEDGES.search(sentence):
+                continue
+            for pattern in OVERCLAIMS:
+                match = pattern.search(sentence)
+                if match:
+                    yield Violation(
+                        document.path,
+                        number,
+                        "R5",
+                        f"overclaim {match.group(0)!r}: report evidence and "
+                        "limits, not that attention is an explanation",
+                    )
+                    break
+
+
+def check_draft_numbers(document: Prose) -> Iterator[Violation]:
+    if not document.path.startswith(DRAFTS):
+        return
+    for number, line in enumerate(document.lines, start=1):
+        for match in DECIMAL.finditer(PLACEHOLDER.sub("", line)):
+            yield Violation(
+                document.path,
+                number,
+                "R6",
+                f"hand-written number {match.group(0)!r} in a report draft; "
+                "use a {{metric}} placeholder filled by `make report`",
+            )
+
+
 def check(root: Path) -> list[Violation]:
     sources = load_sources(root)
     names = package_names(sources)
@@ -196,6 +310,9 @@ def check(root: Path) -> list[Violation]:
         violations += check_from_pretrained(source)
         violations += check_notebook_duplicates(source, names)
         violations += check_show(source)
+    for document in load_prose(root):
+        violations += check_overclaims(document)
+        violations += check_draft_numbers(document)
     return violations
 
 
