@@ -280,16 +280,17 @@ def save_figures(
         ),
     }
     labels = [k_label(k) for k in K_VALUES]
+    curves = {
+        m: [_mean([s.comprehensiveness[m][k] for s in scores]) for k in labels]
+        for m in COMPREHENSIVENESS_METHODS
+    }
     figures["comprehensiveness_curve.png"] = viz.plot_curves(
-        {
-            method: [_mean([s.comprehensiveness[method][k] for s in scores]) for k in labels]
-            for method in COMPREHENSIVENESS_METHODS
-        },
+        curves,
         labels,
         title=f"Comprehensiveness: masking the top-k tokens (n={len(scores)})",
         xlabel="Tokens masked (k tokens, or % of content tokens)",
         ylabel="Mean drop in P(predicted class)",
-    )  # fmt: skip
+    )
     for name, figure in figures.items():
         figure.savefig(out_dir / name, dpi=110)
     return sorted(str(out_dir / name) for name in figures)
