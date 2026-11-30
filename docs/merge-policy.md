@@ -34,11 +34,13 @@ condition holds for the PR's current head commit:
 3. No changed or renamed file under `merge_gate.HIGH_RISK_PATHS` (shared
    with `make pr-check`): `evals/`, `src/attnlab/final_eval.py`, and the
    enforcement itself: `.github/`, `.claude/`, `src/attnlab/merge_gate.py`,
-   `pr_check.py`, `baseline.py` and the `Makefile`.
+   `agent_queue.py`, `pr_check.py`, `baseline.py` and the `Makefile`.
 4. The latest `lint`, `verify` and `eval` runs on the head commit all
    concluded `success`.
 5. The latest reviewer verdict comment for the head commit says `clean`, and
-   was posted by someone with write access (owner, member or collaborator).
+   was posted by someone with write access (owner, member or collaborator)
+   or by `github-actions[bot]` (the agent workflow's separate reviewer run,
+   see docs/agents.md).
 
 It runs when the PR is opened, pushed to, labelled, unlabelled, marked ready
 or draft, when a comment is added or edited, and when CI finishes. If any

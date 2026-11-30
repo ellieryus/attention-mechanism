@@ -195,3 +195,32 @@ def test_verdict_comment_round_trips_and_rejects_unknown():
 
 def test_pr_check_uses_the_same_high_risk_paths():
     assert pr_check.HIGH_RISK_PATHS is merge_gate.HIGH_RISK_PATHS
+
+
+def bot_verdict(login="github-actions[bot]", kind="Bot", association="NONE"):
+    return {**verdict(association=association), "user": {"login": login, "type": kind}}
+
+
+def test_workflow_reviewer_verdict_is_trusted():
+    assert gate(comments=[bot_verdict()]).enable
+
+
+@pytest.mark.parametrize(
+    "comment",
+    [
+        bot_verdict(login="claude[bot]"),  # the implementing agent
+        bot_verdict(login="claude[bot]", association="CONTRIBUTOR"),
+        bot_verdict(kind="User"),  # a user account named like the bot
+        bot_verdict(login="dependabot[bot]"),
+    ],
+)
+def test_other_bots_cannot_post_a_verdict(comment):
+    decision = gate(comments=[comment])
+    assert not decision.enable
+    assert any("no reviewer verdict" in r for r in decision.reasons)
+
+
+def test_verdict_cli_takes_an_explicit_sha(capsys):
+    assert merge_gate.main(["verdict", "minors", "--sha", SHA]) == 0
+    assert merge_gate.reviewer_verdict([verdict("minors")], SHA) == "minors"
+    assert f"verdict=minors sha={SHA}" in capsys.readouterr().out

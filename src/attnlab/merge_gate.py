@@ -42,6 +42,7 @@ HIGH_RISK_PATHS = (
     ".github/",
     ".claude/",
     "src/attnlab/merge_gate.py",
+    "src/attnlab/agent_queue.py",
     "src/attnlab/pr_check.py",
     "src/attnlab/baseline.py",
     "Makefile",
@@ -52,6 +53,10 @@ METRIC_CHANGE_LABEL = "metric-change"
 BASE_BRANCH = "main"
 VERDICTS = ("clean", "minors", "not-ready")
 TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
+# .github/workflows/agent.yml posts the verdict of a separate, read-only
+# reviewer run with GITHUB_TOKEN, i.e. as github-actions[bot]. The
+# implementing agent pushes as claude[bot] and is not trusted to post one.
+TRUSTED_BOTS = frozenset({"github-actions[bot]"})
 VERDICT_RE = re.compile(
     r"<!--\s*attnlab-reviewer\s+verdict=(?P<verdict>[\w-]+)\s+"
     r"sha=(?P<sha>[0-9a-f]{40})\s*-->"
@@ -95,7 +100,13 @@ def reviewer_verdict(comments: Sequence[Json], head_sha: str) -> str | None:
     """The latest trusted verdict recorded for ``head_sha``, if any."""
     verdict = None
     for comment in sorted(comments, key=lambda c: c["id"]):
-        if comment.get("author_association") not in TRUSTED_ASSOCIATIONS:
+        login = (comment.get("user") or {}).get("login")
+        trusted_bot = (
+            login in TRUSTED_BOTS and (comment.get("user") or {}).get("type") == "Bot"
+        )
+        if not trusted_bot and comment.get("author_association") not in (
+            TRUSTED_ASSOCIATIONS
+        ):
             continue
         for match in VERDICT_RE.finditer(comment.get("body") or ""):
             if match["sha"] == head_sha:
@@ -227,12 +238,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     check.add_argument("--sha", default="", help="find the open PR by head commit")
     verdict = sub.add_parser("verdict", help="print a reviewer verdict comment")
     verdict.add_argument("verdict", choices=VERDICTS)
+    verdict.add_argument("--sha", default="", help="reviewed commit (default HEAD)")
     args = parser.parse_args(argv)
 
     if args.command == "verdict":
-        head = subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
-        ).stdout.strip()
+        head = (
+            args.sha
+            or subprocess.run(
+                ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+            ).stdout.strip()
+        )
         print(verdict_comment(args.verdict, head), end="")
         return 0
     if not args.repo or not (args.pr or args.sha):
