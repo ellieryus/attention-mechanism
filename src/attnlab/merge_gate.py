@@ -166,7 +166,8 @@ def verdict_comment(verdict: str, head_sha: str) -> str:
     )
 
 
-def _gh_json(*args: str) -> Any:
+def _gh_json(*args: str) -> list[Any]:
+    """All pages: items for list endpoints, one object per page otherwise."""
     out = subprocess.run(
         ["gh", "api", "--paginate", "--slurp", *args],
         capture_output=True,
