@@ -13,7 +13,9 @@ to `true`.
    - labelled `agent-ready` and not `agent-blocked`;
    - written by someone with write access, because the issue body becomes the
      agent's instructions;
-   - with no open PR from `agent/issue-<n>`.
+   - with no open PR from `agent/issue-<n>`;
+   - whose `Depends on #12, #15` lines name only closed issues, so the agent
+     builds on merged work instead of starting before it exists.
 2. **Implement.** `anthropics/claude-code-action@v1` gets the issue from a
    file, not pasted into the prompt.
    - It follows `CLAUDE.md` and the `new-experiment` and `verify-change` skills.
