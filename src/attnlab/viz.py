@@ -159,3 +159,51 @@ def plot_distributions(
     axis.set_ylabel("Examples")
     axis.legend()
     return figure
+
+
+def plot_curves(
+    curves: Mapping[str, Sequence[float]],
+    x_labels: Sequence[str],
+    title: str,
+    xlabel: str,
+    ylabel: str,
+) -> Figure:
+    """One line per named series over shared categorical x positions."""
+    figure = Figure(figsize=(7, 4), layout="tight")
+    axis = figure.subplots()
+    positions = np.arange(len(x_labels))
+    for name, values in curves.items():
+        if len(values) != len(x_labels):
+            raise ValueError(f"{name}: {len(values)} values for {len(x_labels)} x")
+        axis.plot(positions, values, marker="o", label=name)
+    axis.set_xticks(positions, list(x_labels))
+    axis.axhline(0, color="grey", linewidth=0.8)
+    axis.set_title(title)
+    axis.set_xlabel(xlabel)
+    axis.set_ylabel(ylabel)
+    axis.legend()
+    return figure
+
+
+def plot_layer_head_heatmap(
+    matrix: np.ndarray, title: str, colorbar_label: str, center: float | None = None
+) -> Figure:
+    """A ``(layers, heads)`` grid of values, layer 1 at the top."""
+    if matrix.ndim != 2:
+        raise ValueError("matrix must be (layers, heads)")
+    figure = Figure(figsize=(7, 5.5), layout="tight")
+    axis = figure.subplots()
+    finite = matrix[np.isfinite(matrix)]
+    kwargs: dict[str, float | str] = {"cmap": "viridis"}
+    if center is not None and finite.size:
+        spread = float(np.max(np.abs(finite - center))) or 1.0
+        kwargs = {"cmap": "coolwarm", "vmin": center - spread, "vmax": center + spread}
+    image = axis.imshow(matrix, aspect="auto", **kwargs)  # type: ignore[arg-type]
+    layers, heads = matrix.shape
+    axis.set_xticks(range(heads), [str(h + 1) for h in range(heads)])
+    axis.set_yticks(range(layers), [str(layer + 1) for layer in range(layers)])
+    axis.set_xlabel("Head")
+    axis.set_ylabel("Layer")
+    axis.set_title(title)
+    figure.colorbar(image, ax=axis, label=colorbar_label)
+    return figure

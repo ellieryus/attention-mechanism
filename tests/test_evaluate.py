@@ -41,7 +41,7 @@ def test_report_contents(small_report):
     for rate in ("accuracy", "ablation_flip_rate", "random_ablation_flip_rate"):
         assert 0.0 <= report["metrics"][rate] <= 1.0
     assert json.loads((out / "eval.json").read_text()) == report
-    assert len(report["figures"]) == 5
+    assert len(report["figures"]) == 6
     assert all(Path(path).stat().st_size > 0 for path in report["figures"])
 
 

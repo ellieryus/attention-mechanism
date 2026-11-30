@@ -33,6 +33,9 @@ from scipy.stats import rankdata
 
 from attnlab import viz
 from attnlab.ablation import (
+    K_VALUES,
+    comprehensiveness,
+    k_label,
     masked_logits,
     random_positions,
     select_ablation_index,
@@ -62,6 +65,8 @@ TRACK = "bert_sst2"
 ABLATION_LAYER = -1
 ABLATION_HEAD = 0
 RANDOM_DRAWS = 5
+# Importance scores for the comprehensiveness curve (all from the [CLS] row).
+COMPREHENSIVENESS_METHODS = ("last_mean", "last_max", "rollout", "random")
 NOT_IMPLEMENTED = ("attention_ig_spearman_mean",)
 METRIC_NAMES = (
     "accuracy",
@@ -75,6 +80,11 @@ METRIC_NAMES = (
     "random_ablation_mean_prob_shift_std",
     "rollout_last_layer_spearman_mean",
     "rollout_last_layer_top1_agreement",
+    *(
+        f"comprehensiveness_{method}_{k_label(k)}"
+        for method in COMPREHENSIVENESS_METHODS
+        for k in K_VALUES
+    ),
     *NOT_IMPLEMENTED,
 )
 
@@ -95,6 +105,8 @@ class ExampleScores:
     random_draw_prob_shifts: tuple[float, ...]
     rollout_spearman: float
     rollout_top1_agrees: bool
+    # {method: {k_label: drop in P(predicted class)}}
+    comprehensiveness: dict[str, dict[str, float]]
 
 
 def _softmax(logits: np.ndarray) -> np.ndarray:
@@ -145,6 +157,23 @@ def score_example(
 
     last_layer = aggregate_attention(result.attention, layer=-1, method="mean")[0]
     rollout = attention_rollout(result.attention)[0]
+    # A separate RNG stream: the ablation draws above stay exactly as before.
+    random_scores = np.random.default_rng([seed, int(row["idx"]), 2]).random(
+        len(special)
+    )
+    curve = comprehensiveness(
+        model,
+        tokenizer,
+        result.input_ids,
+        {
+            "last_mean": last_layer,
+            "last_max": aggregate_attention(result.attention, -1, "max")[0],
+            "rollout": rollout,
+            "random": random_scores,
+        },
+        original_probability=float(result.probabilities[prediction]),
+        prediction=prediction,
+    )
     return ExampleScores(
         idx=int(row["idx"]),
         correct=prediction == int(row["label"]),
@@ -161,6 +190,7 @@ def score_example(
         rollout_top1_agrees=bool(
             np.argmax(rollout[content]) == np.argmax(last_layer[content])
         ),
+        comprehensiveness=curve,
     )
 
 
@@ -202,6 +232,12 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
             [s.rollout_top1_agrees for s in scores]
         ),
     }
+    for method in COMPREHENSIVENESS_METHODS:
+        for k in K_VALUES:
+            label = k_label(k)
+            metrics[f"comprehensiveness_{method}_{label}"] = _mean(
+                [s.comprehensiveness[method][label] for s in scores]
+            )
     metrics.update(dict.fromkeys(NOT_IMPLEMENTED))
     assert tuple(metrics) == METRIC_NAMES
     return metrics
@@ -243,6 +279,17 @@ def save_figures(
             title="Worked example: attention rollout",
         ),
     }
+    labels = [k_label(k) for k in K_VALUES]
+    figures["comprehensiveness_curve.png"] = viz.plot_curves(
+        {
+            method: [_mean([s.comprehensiveness[method][k] for s in scores]) for k in labels]
+            for method in COMPREHENSIVENESS_METHODS
+        },
+        labels,
+        title=f"Comprehensiveness: masking the top-k tokens (n={len(scores)})",
+        xlabel="Tokens masked (k tokens, or % of content tokens)",
+        ylabel="Mean drop in P(predicted class)",
+    )  # fmt: skip
     for name, figure in figures.items():
         figure.savefig(out_dir / name, dpi=110)
     return sorted(str(out_dir / name) for name in figures)
