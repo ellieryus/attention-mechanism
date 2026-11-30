@@ -49,6 +49,7 @@ def test_report_contents(small_report):
     assert len(report["figures"]) == 9
     assert (out / "slices.csv").read_text().startswith("slicing,bucket,n,")
     assert report["metrics"]["ig_mean_abs_delta"] < 0.05
+    assert report["metrics"]["ig_median_relative_delta"] < 0.05
     assert all(Path(path).stat().st_size > 0 for path in report["figures"])
 
 

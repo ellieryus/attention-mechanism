@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -44,7 +45,11 @@ from attnlab.ablation import (
 )
 from attnlab.agreement import kendall, median_iqr, spearman
 from attnlab.attention import aggregate_attention, attention_rollout
-from attnlab.attribution import DEFAULT_STEPS, DELTA_WARNING, integrated_gradients
+from attnlab.attribution import (
+    DEFAULT_STEPS,
+    RELATIVE_DELTA_THRESHOLD,
+    integrated_gradients,
+)
 from attnlab.baseline import (
     METRIC_CHANGE_LABEL,
     ProtocolMismatchError,
@@ -88,7 +93,8 @@ METRIC_NAMES = (
     "rollout_last_layer_spearman_mean",
     "rollout_last_layer_top1_agreement",
     "ig_mean_abs_delta",
-    "ig_delta_over_threshold_fraction",
+    "ig_median_relative_delta",
+    "ig_relative_delta_over_threshold_fraction",
     "ablation_flip_rate_correct",
     "ablation_flip_rate_incorrect",
     "random_ablation_flip_rate_correct",
@@ -126,6 +132,7 @@ class ExampleScores:
     rollout_spearman: float
     rollout_top1_agrees: bool
     ig_delta: float
+    ig_relative_delta: float
     # Rank agreement with |IG| on content tokens
     head0_ig_spearman: float  # ABLATION_LAYER, ABLATION_HEAD
     agreement: dict[str, tuple[float, float]]  # method -> (spearman, kendall)
@@ -179,8 +186,8 @@ def score_example(
         "rollout": rollout,
     }
     # Signed IG for the predicted class: top-k = tokens that support it most.
-    # Large deltas are counted in ig_delta_over_threshold_fraction, not logged
-    # once per sentence.
+    # Large deltas are counted in ig_relative_delta_over_threshold_fraction, not
+    # logged once per sentence.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         ig = integrated_gradients(
@@ -221,6 +228,7 @@ def score_example(
             np.argmax(rollout[content]) == np.argmax(last_layer[content])
         ),
         ig_delta=ig.delta,
+        ig_relative_delta=ig.relative_delta,
         head0_ig_spearman=float(layer_head[ABLATION_LAYER, ABLATION_HEAD]),
         agreement={
             name: (spearman(v[content], importance), kendall(v[content], importance))
@@ -307,8 +315,10 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
         ),
     }
     metrics["ig_mean_abs_delta"] = _mean([s.ig_delta for s in scores])
-    metrics["ig_delta_over_threshold_fraction"] = _mean(
-        [s.ig_delta > DELTA_WARNING for s in scores]
+    relative = [s.ig_relative_delta for s in scores]
+    metrics["ig_median_relative_delta"] = round(float(np.median(relative)), 6)
+    metrics["ig_relative_delta_over_threshold_fraction"] = _mean(
+        [r > RELATIVE_DELTA_THRESHOLD for r in relative]
     )
     table = slice_table(scores)
     for column, prefix in (
@@ -425,6 +435,7 @@ def evaluate(
     sample_size: int | None = None,
     out_dir: Path = Path("reports"),
 ) -> dict[str, Any]:
+    started = time.perf_counter()
     track = config.track(TRACK)
     rows = sample_split(track, "dev", sample_size, config.partition_seed)
     model, tokenizer = load_track(TRACK, config)
@@ -453,6 +464,7 @@ def evaluate(
             "random_draws": RANDOM_DRAWS,
             "ig_steps": IG_STEPS,
             "ig_baseline": "pad_non_special",
+            "ig_relative_delta_threshold": RELATIVE_DELTA_THRESHOLD,
             "comprehensiveness_k": [k_label(k) for k in K_VALUES],
             "seed": config.seed,
             "partition_seed": config.partition_seed,
@@ -483,7 +495,10 @@ def evaluate(
     )
     (out_dir / "eval.json").write_text(json.dumps(report, indent=2) + "\n")
     # Provenance lives beside eval.json so eval.json stays byte-deterministic.
-    meta = {"git": git_state().as_dict()}
+    meta = {
+        "git": git_state().as_dict(),
+        "elapsed_seconds": round(time.perf_counter() - started, 1),
+    }
     (out_dir / "eval.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     return report
 

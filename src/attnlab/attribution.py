@@ -10,6 +10,10 @@ attention rows have the same length and token order by construction.
 Scores are signed (positive = supports the target class) and summed over the
 embedding dimension. Completeness: ``scores.sum()`` should equal
 ``f(input)[target] - f(baseline)[target]``; the gap is the convergence delta.
+
+Convergence is judged *relative* to the logit gap being explained: a delta of
+0.1 is negligible when the gap is 8 logits and serious when it is 0.3. The
+threshold is ``|delta| / |f(x) - f(baseline)| > RELATIVE_DELTA_THRESHOLD``.
 """
 
 from __future__ import annotations
@@ -27,13 +31,20 @@ if TYPE_CHECKING:
     from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
 DEFAULT_STEPS = 50
-DELTA_WARNING = 0.05
+RELATIVE_DELTA_THRESHOLD = 0.05
 
 
 @dataclass(frozen=True)
 class Attribution:
     scores: np.ndarray  # (tokens,), signed
-    delta: float  # completeness gap: scores.sum() - (f(x) - f(baseline))
+    delta: float  # |completeness gap|: |scores.sum() - (f(x) - f(baseline))|
+    logit_gap: float  # f(x)[target] - f(baseline)[target]
+
+    @property
+    def relative_delta(self) -> float:
+        """``delta / |logit_gap|``; ``inf`` when there is no gap to explain."""
+        gap = abs(self.logit_gap)
+        return self.delta / gap if gap > 0 else float("inf")
 
 
 def baseline_ids(
@@ -77,11 +88,16 @@ def integrated_gradients(
     assert isinstance(attributions, torch.Tensor)
     assert isinstance(delta, torch.Tensor)
     scores = attributions.sum(dim=-1)[0].detach().numpy().astype(np.float64)
-    gap = float(delta.abs().max())
-    if gap > DELTA_WARNING:
+    signed = float(delta.reshape(-1)[0])
+    # Captum: delta = sum(attributions) - (f(x) - f(baseline)).
+    result = Attribution(
+        scores=scores, delta=abs(signed), logit_gap=float(scores.sum()) - signed
+    )
+    if result.relative_delta > RELATIVE_DELTA_THRESHOLD:
         warnings.warn(
-            f"IG convergence delta {gap:.3f} > {DELTA_WARNING}: increase n_steps",
+            f"IG relative convergence delta {result.relative_delta:.3f} > "
+            f"{RELATIVE_DELTA_THRESHOLD}: increase n_steps",
             RuntimeWarning,
             stacklevel=2,
         )
-    return Attribution(scores=scores, delta=gap)
+    return result
