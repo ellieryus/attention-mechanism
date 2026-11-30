@@ -1,69 +1,19 @@
 {
   "git": {
-    "head": "80ceb1c562e165efd1c2d5485909b4fba8f7e6b5",
+    "head": "66e7f42bc7830f542b4752f149b4cc33f8aeecec",
     "dirty": false
   },
   "steps": [
     {
       "name": "lint",
-      "passed": true,
-      "seconds": 8.64,
+      "passed": false,
+      "seconds": 0.08,
       "commands": [
         {
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
-          "returncode": 0,
-          "seconds": 0.03,
-          "output_tail": "All checks passed!"
-        },
-        {
-          "command": "python -m ruff format --check src tests app scripts notebooks .claude/hooks",
-          "returncode": 0,
-          "seconds": 0.03,
-          "output_tail": "40 files already formatted"
-        },
-        {
-          "command": "pyright",
-          "returncode": 0,
-          "seconds": 7.93,
-          "output_tail": "0 errors, 0 warnings, 0 informations"
-        },
-        {
-          "command": "lint-imports",
-          "returncode": 0,
-          "seconds": 0.11,
-          "output_tail": "\n\n---------\nContracts\n---------\n\nAnalyzed 44 files, 133 dependencies.\n------------------------------------\n\nviz only plots: no models, data, ML frameworks KEPT\nattention math is pure NumPy KEPT\napp uses attnlab, never transformers/datasets directly KEPT\nonly attnlab.data imports datasets KEPT\n\nContracts: 4 kept, 0 broken."
-        },
-        {
-          "command": "python scripts/check_rules.py",
-          "returncode": 0,
-          "seconds": 0.54,
-          "output_tail": "check_rules: 0 violation(s)"
-        }
-      ]
-    },
-    {
-      "name": "tests",
-      "passed": true,
-      "seconds": 19.19,
-      "commands": [
-        {
-          "command": "python -m pytest -q -m not app",
-          "returncode": 0,
-          "seconds": 19.19,
-          "output_tail": "........................................................................ [ 27%]\n........................................................................ [ 54%]\n........................................................................ [ 82%]\n..............................................                           [100%]\n262 passed, 4 deselected in 15.86s"
-        }
-      ]
-    },
-    {
-      "name": "app",
-      "passed": true,
-      "seconds": 8.9,
-      "commands": [
-        {
-          "command": "python -m pytest -q -m app tests/test_app.py",
-          "returncode": 0,
-          "seconds": 8.9,
-          "output_tail": "....                                                                     [100%]\n4 passed in 6.07s"
+          "returncode": 1,
+          "seconds": 0.08,
+          "output_tail": "161 |     assert \"attnlab.pr_check\" in evidence\n162 |     pr = steps[\"Open the PR\"][\"run\"]\n    |\nhelp: Break down assertion into multiple parts\n    |\n159 |     evidence = steps[\"Evidence (make verify, make eval, make pr-check)\"][\"run\"]\n    -     assert \"make verify\" in evidence and \"make eval\" in evidence\n160 +     assert \"make verify\" in evidence\n161 +     assert \"make eval\" in evidence\n162 |     assert \"attnlab.pr_check\" in evidence\n    |\nnote: This is an unsafe fix and may change runtime behavior\n\nFound 2 errors.\n1 unsafe fix available with `--fix --unsafe-fixes`."
         }
       ]
     }

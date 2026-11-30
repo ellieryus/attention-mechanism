@@ -157,7 +157,8 @@ def test_reviewer_run_is_read_only_and_structured():
 def test_workflow_not_agent_produces_evidence_label_and_verdict():
     steps = agent_steps()
     evidence = steps["Evidence (make verify, make eval, make pr-check)"]["run"]
-    assert "make verify" in evidence and "make eval" in evidence
+    assert "make verify" in evidence
+    assert "make eval" in evidence
     assert "attnlab.pr_check" in evidence
     pr = steps["Open the PR"]["run"]
     assert 'if [ "$LOW_RISK" = true ]; then set -- "$@" --label low-risk' in pr
