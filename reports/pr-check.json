@@ -1,0 +1,40 @@
+{
+  "git": {
+    "head": "15ec3bc1183858bb02862c190111ef3fdac0b299",
+    "dirty": false
+  },
+  "base": "origin/main",
+  "changed_files": [
+    ".claude/agents/report-writer.md",
+    ".claude/agents/reviewer.md",
+    ".claude/hooks/guard.py",
+    ".claude/skills/new-experiment/SKILL.md",
+    ".claude/skills/open-pr/SKILL.md",
+    ".claude/skills/verify-change/SKILL.md",
+    ".gitignore",
+    "CLAUDE.md",
+    "Makefile",
+    "pyproject.toml",
+    "reports/verify.json",
+    "scripts/check_rules.py",
+    "src/attnlab/evaluate.py",
+    "src/attnlab/gitstate.py",
+    "src/attnlab/pr_check.py",
+    "src/attnlab/report.py",
+    "src/attnlab/verify.py",
+    "tests/test_check_rules.py",
+    "tests/test_guard_hook.py",
+    "tests/test_pr_check.py",
+    "tests/test_report.py"
+  ],
+  "evidence_complete": false,
+  "problems": [
+    "no evals/baseline.json: a human runs `make baseline`"
+  ],
+  "changed_metrics": null,
+  "low_risk_eligible": false,
+  "risk_reasons": [
+    "metric comparison unavailable"
+  ],
+  "metrics_table": ""
+}
