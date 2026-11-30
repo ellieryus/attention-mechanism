@@ -65,7 +65,7 @@ def test_curves_plot_one_line_per_series_with_the_given_values():
     lines = [
         line for line in figure.axes[0].lines if line.get_label() in {"mean", "random"}
     ]
-    assert [list(line.get_ydata()) for line in lines] == [
+    assert [np.asarray(line.get_ydata()).tolist() for line in lines] == [
         [0.1, 0.3, 0.2],
         [0.0, 0.1, 0.1],
     ]
