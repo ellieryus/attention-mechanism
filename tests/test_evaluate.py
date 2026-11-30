@@ -42,6 +42,7 @@ def test_report_contents(small_report):
         assert 0.0 <= report["metrics"][rate] <= 1.0
     assert json.loads((out / "eval.json").read_text()) == report
     assert len(report["figures"]) == 6
+    assert report["metrics"]["ig_mean_abs_delta"] < 0.05
     assert all(Path(path).stat().st_size > 0 for path in report["figures"])
 
 

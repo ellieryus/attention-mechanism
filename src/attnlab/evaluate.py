@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -42,6 +42,7 @@ from attnlab.ablation import (
     special_mask,
 )
 from attnlab.attention import aggregate_attention, attention_rollout
+from attnlab.attribution import DEFAULT_STEPS, DELTA_WARNING, integrated_gradients
 from attnlab.baseline import (
     METRIC_CHANGE_LABEL,
     ProtocolMismatchError,
@@ -58,7 +59,7 @@ from attnlab.inference import ForwardResult, forward_with_attention
 from attnlab.models import load_track
 
 if TYPE_CHECKING:
-    from transformers import PreTrainedTokenizerBase
+    from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
 SCHEMA_VERSION = 1
 TRACK = "bert_sst2"
@@ -66,7 +67,8 @@ ABLATION_LAYER = -1
 ABLATION_HEAD = 0
 RANDOM_DRAWS = 5
 # Importance scores for the comprehensiveness curve (all from the [CLS] row).
-COMPREHENSIVENESS_METHODS = ("last_mean", "last_max", "rollout", "random")
+COMPREHENSIVENESS_METHODS = ("last_mean", "last_max", "rollout", "random", "ig")
+IG_STEPS = DEFAULT_STEPS
 NOT_IMPLEMENTED = ("attention_ig_spearman_mean",)
 METRIC_NAMES = (
     "accuracy",
@@ -80,6 +82,8 @@ METRIC_NAMES = (
     "random_ablation_mean_prob_shift_std",
     "rollout_last_layer_spearman_mean",
     "rollout_last_layer_top1_agreement",
+    "ig_mean_abs_delta",
+    "ig_delta_over_threshold_fraction",
     *(
         f"comprehensiveness_{method}_{k_label(k)}"
         for method in COMPREHENSIVENESS_METHODS
@@ -105,6 +109,7 @@ class ExampleScores:
     random_draw_prob_shifts: tuple[float, ...]
     rollout_spearman: float
     rollout_top1_agrees: bool
+    ig_delta: float
     # {method: {k_label: drop in P(predicted class)}}
     comprehensiveness: dict[str, dict[str, float]]
 
@@ -131,7 +136,7 @@ def _rank_correlation(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def score_example(
-    model: Callable[..., Any],
+    model: PreTrainedModel,
     tokenizer: PreTrainedTokenizerBase,
     row: dict[str, Any],
     result: ForwardResult,
@@ -157,6 +162,8 @@ def score_example(
 
     last_layer = aggregate_attention(result.attention, layer=-1, method="mean")[0]
     rollout = attention_rollout(result.attention)[0]
+    # Signed IG for the predicted class: top-k = tokens that support it most.
+    ig = integrated_gradients(model, tokenizer, result.input_ids, prediction, IG_STEPS)
     # A separate RNG stream: the ablation draws above stay exactly as before.
     random_scores = np.random.default_rng([seed, int(row["idx"]), 2]).random(
         len(special)
@@ -170,6 +177,7 @@ def score_example(
             "last_max": aggregate_attention(result.attention, -1, "max")[0],
             "rollout": rollout,
             "random": random_scores,
+            "ig": ig.scores,
         },
         original_probability=float(result.probabilities[prediction]),
         prediction=prediction,
@@ -190,6 +198,7 @@ def score_example(
         rollout_top1_agrees=bool(
             np.argmax(rollout[content]) == np.argmax(last_layer[content])
         ),
+        ig_delta=ig.delta,
         comprehensiveness=curve,
     )
 
@@ -232,6 +241,10 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
             [s.rollout_top1_agrees for s in scores]
         ),
     }
+    metrics["ig_mean_abs_delta"] = _mean([s.ig_delta for s in scores])
+    metrics["ig_delta_over_threshold_fraction"] = _mean(
+        [s.ig_delta > DELTA_WARNING for s in scores]
+    )
     for method in COMPREHENSIVENESS_METHODS:
         for k in K_VALUES:
             label = k_label(k)
@@ -327,6 +340,9 @@ def evaluate(
             "ablation_layer": ABLATION_LAYER,
             "ablation_head": ABLATION_HEAD,
             "random_draws": RANDOM_DRAWS,
+            "ig_steps": IG_STEPS,
+            "ig_baseline": "pad_non_special",
+            "comprehensiveness_k": [k_label(k) for k in K_VALUES],
             "seed": config.seed,
             "partition_seed": config.partition_seed,
         },
