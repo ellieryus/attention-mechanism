@@ -34,14 +34,17 @@ def test_report_contents(small_report):
     report, out = small_report
     assert report["split"] == "dev"
     assert report["n_examples"] == 12
-    assert report["metrics"]["attention_ig_spearman_mean"] is None
+    assert -1.0 <= report["metrics"]["attention_ig_spearman_mean"] <= 1.0
+    per_head = json.loads((out / "agreement_layer_head.json").read_text())
+    assert len(per_head["median_spearman"]) == 12
+    assert {len(row) for row in per_head["median_spearman"]} == {12}
     for name, value in report["metrics"].items():
         if name not in evaluate_module.NOT_IMPLEMENTED:
             assert isinstance(value, float), name
     for rate in ("accuracy", "ablation_flip_rate", "random_ablation_flip_rate"):
         assert 0.0 <= report["metrics"][rate] <= 1.0
     assert json.loads((out / "eval.json").read_text()) == report
-    assert len(report["figures"]) == 6
+    assert len(report["figures"]) == 8
     assert report["metrics"]["ig_mean_abs_delta"] < 0.05
     assert all(Path(path).stat().st_size > 0 for path in report["figures"])
 

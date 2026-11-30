@@ -14,6 +14,9 @@ GENERATED = (
     "reports/eval.meta.json",
     "reports/verify.json",
     "reports/pr-check.json",
+    "reports/agreement_layer_head.json",
+    "reports/sweep.json",
+    "reports/slices.csv",
     "reports/figures/",
     "reports/rendered/",
 )

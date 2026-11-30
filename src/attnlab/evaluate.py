@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,7 +30,6 @@ import numpy as np
 import scipy
 import torch
 import transformers
-from scipy.stats import rankdata
 
 from attnlab import viz
 from attnlab.ablation import (
@@ -41,6 +41,7 @@ from attnlab.ablation import (
     select_ablation_index,
     special_mask,
 )
+from attnlab.agreement import kendall, median_iqr, spearman
 from attnlab.attention import aggregate_attention, attention_rollout
 from attnlab.attribution import DEFAULT_STEPS, DELTA_WARNING, integrated_gradients
 from attnlab.baseline import (
@@ -69,7 +70,9 @@ RANDOM_DRAWS = 5
 # Importance scores for the comprehensiveness curve (all from the [CLS] row).
 COMPREHENSIVENESS_METHODS = ("last_mean", "last_max", "rollout", "random", "ig")
 IG_STEPS = DEFAULT_STEPS
-NOT_IMPLEMENTED = ("attention_ig_spearman_mean",)
+NOT_IMPLEMENTED: tuple[str, ...] = ()
+# Attention variants compared with |IG| on content tokens ([CLS] row).
+AGREEMENT_METHODS = ("last_mean", "last_max", "rollout")
 METRIC_NAMES = (
     "accuracy",
     "ablation_flip_rate",
@@ -84,6 +87,12 @@ METRIC_NAMES = (
     "rollout_last_layer_top1_agreement",
     "ig_mean_abs_delta",
     "ig_delta_over_threshold_fraction",
+    "attention_ig_spearman_mean",
+    *(
+        f"agreement_{method}_{stat}"
+        for method in AGREEMENT_METHODS
+        for stat in ("spearman_median", "spearman_iqr", "kendall_median")
+    ),
     *(
         f"comprehensiveness_{method}_{k_label(k)}"
         for method in COMPREHENSIVENESS_METHODS
@@ -110,6 +119,10 @@ class ExampleScores:
     rollout_spearman: float
     rollout_top1_agrees: bool
     ig_delta: float
+    # Rank agreement with |IG| on content tokens
+    head0_ig_spearman: float  # ABLATION_LAYER, ABLATION_HEAD
+    agreement: dict[str, tuple[float, float]]  # method -> (spearman, kendall)
+    layer_head_spearman: np.ndarray  # (layers, heads)
     # {method: {k_label: drop in P(predicted class)}}
     comprehensiveness: dict[str, dict[str, float]]
 
@@ -123,16 +136,6 @@ def _margin(logits: np.ndarray, label: int) -> np.ndarray:
     """Logit of ``label`` minus the best other logit (per row)."""
     others = np.delete(logits, label, axis=-1)
     return logits[..., label] - others.max(axis=-1)
-
-
-def _rank_correlation(a: np.ndarray, b: np.ndarray) -> float:
-    """Spearman's rho: Pearson correlation of average ranks (ties averaged).
-
-    NaN when undefined: fewer than 3 tokens, or a constant vector.
-    """
-    if len(a) < 3 or np.ptp(a) == 0 or np.ptp(b) == 0:
-        return float("nan")
-    return float(np.corrcoef(rankdata(a), rankdata(b))[0, 1])
 
 
 def score_example(
@@ -162,6 +165,12 @@ def score_example(
 
     last_layer = aggregate_attention(result.attention, layer=-1, method="mean")[0]
     rollout = attention_rollout(result.attention)[0]
+    # [CLS]-row importance per attention variant (all positions, incl. special)
+    variants = {
+        "last_mean": last_layer,
+        "last_max": aggregate_attention(result.attention, -1, "max")[0],
+        "rollout": rollout,
+    }
     # Signed IG for the predicted class: top-k = tokens that support it most.
     ig = integrated_gradients(model, tokenizer, result.input_ids, prediction, IG_STEPS)
     # A separate RNG stream: the ablation draws above stay exactly as before.
@@ -172,15 +181,14 @@ def score_example(
         model,
         tokenizer,
         result.input_ids,
-        {
-            "last_mean": last_layer,
-            "last_max": aggregate_attention(result.attention, -1, "max")[0],
-            "rollout": rollout,
-            "random": random_scores,
-            "ig": ig.scores,
-        },
+        {**variants, "random": random_scores, "ig": ig.scores},
         original_probability=float(result.probabilities[prediction]),
         prediction=prediction,
+    )
+    importance = np.abs(ig.scores[content])  # magnitude: attention is >= 0
+    cls_rows = result.attention[:, :, 0, :][..., content]  # (layers, heads, content)
+    layer_head = np.array(
+        [[spearman(head, importance) for head in layer] for layer in cls_rows]
     )
     return ExampleScores(
         idx=int(row["idx"]),
@@ -194,11 +202,17 @@ def score_example(
         random_margin_shift=float(margin_shift[1:].mean()),
         random_draw_flips=_per_draw(flips[1:].astype(float)),
         random_draw_prob_shifts=_per_draw(prob_shift[1:]),
-        rollout_spearman=_rank_correlation(rollout[content], last_layer[content]),
+        rollout_spearman=spearman(rollout[content], last_layer[content]),
         rollout_top1_agrees=bool(
             np.argmax(rollout[content]) == np.argmax(last_layer[content])
         ),
         ig_delta=ig.delta,
+        head0_ig_spearman=float(layer_head[ABLATION_LAYER, ABLATION_HEAD]),
+        agreement={
+            name: (spearman(v[content], importance), kendall(v[content], importance))
+            for name, v in variants.items()
+        },
+        layer_head_spearman=layer_head,
         comprehensiveness=curve,
     )
 
@@ -245,6 +259,13 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
     metrics["ig_delta_over_threshold_fraction"] = _mean(
         [s.ig_delta > DELTA_WARNING for s in scores]
     )
+    metrics["attention_ig_spearman_mean"] = _mean([s.head0_ig_spearman for s in scores])
+    for method in AGREEMENT_METHODS:
+        rho_median, rho_iqr = median_iqr([s.agreement[method][0] for s in scores])
+        tau_median, _ = median_iqr([s.agreement[method][1] for s in scores])
+        metrics[f"agreement_{method}_spearman_median"] = round(rho_median, 6)
+        metrics[f"agreement_{method}_spearman_iqr"] = round(rho_iqr, 6)
+        metrics[f"agreement_{method}_kendall_median"] = round(tau_median, 6)
     for method in COMPREHENSIVENESS_METHODS:
         for k in K_VALUES:
             label = k_label(k)
@@ -254,6 +275,13 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
     metrics.update(dict.fromkeys(NOT_IMPLEMENTED))
     assert tuple(metrics) == METRIC_NAMES
     return metrics
+
+
+def layer_head_median(scores: Sequence[ExampleScores]) -> np.ndarray:
+    stack = np.stack([s.layer_head_spearman for s in scores])
+    with warnings.catch_warnings():  # a head can be NaN for every sentence
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return np.round(np.nanmedian(stack, axis=0), 6)
 
 
 def save_figures(
@@ -292,6 +320,17 @@ def save_figures(
             title="Worked example: attention rollout",
         ),
     }
+    figures["spearman_by_method.png"] = viz.plot_distributions(
+        {m: [s.agreement[m][0] for s in scores] for m in AGREEMENT_METHODS},
+        title="Spearman between |IG| and [CLS] attention (content tokens)",
+        xlabel="Spearman rank correlation per sentence",
+    )
+    figures["spearman_layer_head.png"] = viz.plot_layer_head_heatmap(
+        layer_head_median(scores),
+        title=f"Median Spearman(|IG|, [CLS] attention) per head (n={len(scores)})",
+        colorbar_label="Median Spearman",
+        center=0.0,
+    )
     labels = [k_label(k) for k in K_VALUES]
     curves = {
         m: [_mean([s.comprehensiveness[m][k] for s in scores]) for k in labels]
@@ -359,6 +398,16 @@ def evaluate(
         "figures": save_figures(scores, worked, out_dir / "figures"),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
+    per_head = {
+        "statistic": "median over sentences of Spearman(|IG|, [CLS]-row attention)",
+        "split": "dev",
+        "n_examples": len(scores),
+        "rows": "layer 1..L", "columns": "head 1..H",
+        "median_spearman": layer_head_median(scores).tolist(),
+    }  # fmt: skip
+    (out_dir / "agreement_layer_head.json").write_text(
+        json.dumps(per_head, indent=2) + "\n"
+    )
     (out_dir / "eval.json").write_text(json.dumps(report, indent=2) + "\n")
     # Provenance lives beside eval.json so eval.json stays byte-deterministic.
     meta = {"git": git_state().as_dict()}

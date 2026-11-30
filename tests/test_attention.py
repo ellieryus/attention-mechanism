@@ -123,3 +123,24 @@ def test_gpt2_attention_is_causal_and_row_stochastic(tiny_gpt2):
     assert_row_stochastic(stack)
     upper = np.triu(np.ones((6, 6), dtype=bool), k=1)
     np.testing.assert_allclose(stack[..., upper], 0.0, atol=ATOL)
+
+
+def test_rollout_composes_upper_layers_on_the_left_hand_computed():
+    """R = W2 @ W1 with W = (A + I) / 2; W1 @ W2 would give row 0 = [.5, .25, .25].
+
+    W1 = [[.5,.5,0],[0,1,0],[0,0,1]],  W2 = [[.5,0,.5],[.5,.5,0],[0,.5,.5]]
+    row 0 of W2 @ W1 = .5*W1[0] + .5*W1[2] = [.25, .25, .5], and so on.
+    """
+    a1 = np.array([[0, 1, 0], [0, 1, 0], [0, 0, 1]], dtype=float)
+    a2 = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], dtype=float)
+    stack = np.stack([a1[None], a2[None]])  # (layers, heads, q, k)
+    expected = np.array([[0.25, 0.25, 0.5], [0.25, 0.75, 0.0], [0.0, 0.5, 0.5]])
+    np.testing.assert_allclose(attention_rollout(stack), expected, atol=ATOL)
+
+
+def test_rollout_averages_heads_before_composing():
+    a = np.array([[1, 0], [1, 0]], dtype=float)
+    b = np.array([[0, 1], [0, 1]], dtype=float)
+    two_heads = np.stack([np.stack([a, b])])  # one layer, heads average to 0.5
+    expected = (np.full((2, 2), 0.5) + np.eye(2)) / 2
+    np.testing.assert_allclose(attention_rollout(two_heads), expected, atol=ATOL)
