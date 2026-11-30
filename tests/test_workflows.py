@@ -106,7 +106,8 @@ def test_ci_can_be_dispatched_for_agent_branches():
 
 
 def agent_steps() -> dict[str, dict[str, Any]]:
-    return {s.get("name", s.get("uses", "")): s for s in load("agent.yml")["jobs"]["work"]["steps"]}  # fmt: skip
+    work = load("agent.yml")["jobs"]["work"]
+    return {s.get("name", s.get("uses", "")): s for s in work["steps"]}
 
 
 def claude_steps() -> list[dict[str, Any]]:

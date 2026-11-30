@@ -1,6 +1,6 @@
 {
   "git": {
-    "head": "66e7f42bc7830f542b4752f149b4cc33f8aeecec",
+    "head": "33d8d3d53cf26175009d3e90fbf89d6a5b5c7755",
     "dirty": false
   },
   "steps": [
@@ -13,7 +13,7 @@
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
           "returncode": 1,
           "seconds": 0.08,
-          "output_tail": "161 |     assert \"attnlab.pr_check\" in evidence\n162 |     pr = steps[\"Open the PR\"][\"run\"]\n    |\nhelp: Break down assertion into multiple parts\n    |\n159 |     evidence = steps[\"Evidence (make verify, make eval, make pr-check)\"][\"run\"]\n    -     assert \"make verify\" in evidence and \"make eval\" in evidence\n160 +     assert \"make verify\" in evidence\n161 +     assert \"make eval\" in evidence\n162 |     assert \"attnlab.pr_check\" in evidence\n    |\nnote: This is an unsafe fix and may change runtime behavior\n\nFound 2 errors.\n1 unsafe fix available with `--fix --unsafe-fixes`."
+          "output_tail": "E501 Line too long (113 > 88)\n   --> tests/test_workflows.py:109:89\n    |\n108 | def agent_steps() -> dict[str, dict[str, Any]]:\n109 |     return {s.get(\"name\", s.get(\"uses\", \"\")): s for s in load(\"agent.yml\")[\"jobs\"][\"work\"][\"steps\"]}  # fmt: skip\n    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nFound 1 error."
         }
       ]
     }
