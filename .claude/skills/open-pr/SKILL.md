@@ -42,10 +42,26 @@ reads the PR text).
 ## Labels
 
 - `low-risk` only if `make pr-check` printed `low-risk label eligible: yes`
-  for the current commit: no metric moved, nothing under `evals/` or
-  `src/attnlab/final_eval.py` changed. The hook verifies this against
+  for the current commit: no metric moved, nothing under `evals/`,
+  `src/attnlab/final_eval.py` or the enforcement code
+  (`merge_gate.HIGH_RISK_PATHS`) changed. The hook verifies this against
   `reports/pr-check.json` and blocks the label otherwise.
 - Never apply `metric-change`: the human decides that (hook-enforced).
+
+## Reviewer verdict (needed for auto-merge)
+
+After pushing, run the `reviewer` subagent on the pushed head commit (give it
+the SHA and `git diff main...HEAD`). Post its verdict unedited:
+
+1. `uv run python -m attnlab.merge_gate verdict <clean|minors|not-ready>`
+   prints the marker line for the current commit; use the verdict the
+   reviewer gave, never a better one.
+2. Append the reviewer's full report below it and post with
+   `gh pr comment <N> --body-file <file>`.
+
+A new push makes the verdict stale; review and post again. Only `low-risk`
+PRs with a `clean` verdict and green `lint`/`verify`/`eval` auto-merge;
+everything else waits for the human (docs/merge-policy.md).
 
 ## Creating it
 

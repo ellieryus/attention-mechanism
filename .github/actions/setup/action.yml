@@ -1,0 +1,25 @@
+name: setup
+description: uv + pinned dependencies, and optionally the pinned HuggingFace models/data (cached).
+inputs:
+  models:
+    description: "'true' to restore (or fetch once) the pinned models and dev data"
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+    - run: make install
+      shell: bash
+    # Revisions are pinned in config.py, so the cache key changes when what
+    # `make fetch` downloads can change.
+    - id: hf
+      if: inputs.models == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/huggingface
+        key: hf-${{ runner.os }}-${{ hashFiles('src/attnlab/config.py', 'src/attnlab/fetch.py') }}
+    - if: inputs.models == 'true' && steps.hf.outputs.cache-hit != 'true'
+      run: make fetch
+      shell: bash

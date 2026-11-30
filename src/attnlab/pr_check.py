@@ -8,7 +8,8 @@ Answers, from files rather than from an agent's say-so:
 2. Did any metric move?  ``reports/eval.json`` vs ``evals/baseline.json``
    with ``evals/tolerances.yaml``.
 3. Is the PR eligible for the ``low-risk`` label?  Only if no metric moved and
-   no file under ``evals/`` or ``src/attnlab/final_eval.py`` changed.
+   no file under ``merge_gate.HIGH_RISK_PATHS`` changed (``evals/``,
+   ``final_eval.py`` and the enforcement code itself).
 
 Writes ``reports/pr-check.json`` (the Claude Code hook reads it before allowing
 the ``low-risk`` label) and prints a Markdown block for the PR description.
@@ -33,8 +34,8 @@ from attnlab.baseline import (
     load_tolerances,
 )
 from attnlab.gitstate import ROOT, git, git_state
+from attnlab.merge_gate import HIGH_RISK_PATHS
 
-HIGH_RISK_PATHS = ("evals/", "src/attnlab/final_eval.py")
 REQUIRED_STEPS = ("lint", "tests", "app")
 
 

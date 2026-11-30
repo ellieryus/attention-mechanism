@@ -95,7 +95,13 @@ def test_moved_metric_is_not_low_risk(repo):
 
 
 @pytest.mark.parametrize(
-    "path", ["evals/tolerances.yaml", "evals/new.json", "src/attnlab/final_eval.py"]
+    "path",
+    [
+        "evals/tolerances.yaml",
+        "evals/new.json",
+        "src/attnlab/final_eval.py",
+        ".github/workflows/ci.yml",
+    ],
 )
 def test_touching_evals_or_final_eval_is_not_low_risk(repo, path):
     existing = repo / path

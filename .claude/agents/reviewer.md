@@ -68,6 +68,10 @@ Why it matters: <effect on the result or claim>
 Could be a check: <test or lint rule that would catch it next time, or "no: why">
 ```
 
-Then a one-line verdict: `ready`, `ready after minors`, or `not ready`.
-If you find nothing, say what you checked. Do not praise, do not summarize
+End with exactly one line, `VERDICT: clean`, `VERDICT: minors` or
+`VERDICT: not-ready`, and the commit you reviewed (`git` is not available to
+you: use the SHA the caller gave you). `clean` means zero findings of any
+severity; it is what lets a `low-risk` PR auto-merge (docs/merge-policy.md),
+so any finding at all, even a minor one, rules it out. If you find nothing,
+say what you checked. Do not praise, do not summarize
 the diff, do not propose code beyond one-line hints.
