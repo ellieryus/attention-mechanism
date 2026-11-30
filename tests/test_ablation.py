@@ -5,7 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from attnlab.ablation import attention_guided_ablation, select_ablation_index
+from attnlab.ablation import (
+    attention_guided_ablation,
+    random_positions,
+    random_token_ablation,
+    select_ablation_index,
+)
 
 from .conftest import make_tiny_tokenizer
 
@@ -66,3 +71,42 @@ def test_tokenizer_without_mask_token_is_rejected(tiny_bert):
     no_mask.mask_token = None  # like GPT-2
     with pytest.raises(ValueError, match="BERT-only"):
         attention_guided_ablation(tiny_bert, no_mask, "the film")
+
+
+@pytest.mark.parametrize("seed", range(50))
+def test_random_positions_are_never_special_and_distinct(seed):
+    rng = np.random.default_rng(seed)
+    length = int(rng.integers(3, 30))
+    special = rng.random(length) < 0.4
+    special[0] = special[-1] = True
+    special[int(rng.integers(1, length - 1))] = False
+    drawn = random_positions(special, 5, np.random.default_rng([seed, 1]))
+    assert len(drawn) == min(5, int((~special).sum()))
+    assert len(set(drawn)) == len(drawn)
+    assert not special[drawn].any()
+
+
+def test_random_positions_same_seed_same_tokens_and_seeds_differ():
+    special = [True, *[False] * 12, True]
+    draw = lambda seed: random_positions(special, 3, np.random.default_rng(seed))  # noqa: E731
+    assert draw(7) == draw(7)
+    assert len({tuple(draw(seed)) for seed in range(10)}) > 1
+
+
+def test_random_positions_without_content_raises():
+    with pytest.raises(ValueError, match="No non-special token"):
+        random_positions([True, True], 1, np.random.default_rng(0))
+
+
+def test_random_token_ablation_masks_one_content_token(tiny_bert, tiny_tokenizer):
+    text = "the film is not very good ."
+    first = random_token_ablation(tiny_bert, tiny_tokenizer, text, seed=3)
+    again = random_token_ablation(tiny_bert, tiny_tokenizer, text, seed=3)
+    assert first.selected_index == again.selected_index
+    assert first.selected_token not in tiny_tokenizer.all_special_tokens
+    np.testing.assert_array_equal(first.masked_logits, again.masked_logits)
+    chosen = {
+        random_token_ablation(tiny_bert, tiny_tokenizer, text, seed=s).selected_index
+        for s in range(15)
+    }
+    assert len(chosen) > 1

@@ -56,6 +56,20 @@ def select_ablation_index(
     return max(candidates, key=lambda i: float(scores[i]))
 
 
+def random_positions(
+    special_mask: Sequence[bool] | np.ndarray, n: int, rng: np.random.Generator
+) -> list[int]:
+    """Up to ``n`` distinct non-special positions drawn uniformly by ``rng``.
+
+    The control for attention-guided ablation: masking *any* token shifts the
+    input distribution, so the attention-chosen token is compared with these.
+    """
+    content = np.flatnonzero(~np.asarray(special_mask, dtype=bool))
+    if not len(content):
+        raise ValueError("No non-special token to ablate (empty input?)")
+    return rng.choice(content, size=min(n, len(content)), replace=False).tolist()
+
+
 def special_mask(
     tokenizer: PreTrainedTokenizerBase, input_ids: Sequence[int]
 ) -> list[bool]:
@@ -102,6 +116,26 @@ def attention_guided_ablation(
         original.attention[layer, head, 0],
         special_mask(tokenizer, original.input_ids),
     )
+    masked = masked_logits(model, tokenizer, original.input_ids, [selected_index])
+    return AblationResult(
+        tokens=original.tokens,
+        selected_index=selected_index,
+        original_logits=original.logits,
+        masked_logits=masked[0],
+    )
+
+
+def random_token_ablation(
+    model: Callable[..., Any],
+    tokenizer: PreTrainedTokenizerBase,
+    text: str,
+    seed: int,
+    max_length: int = 128,
+) -> AblationResult:
+    """Mask one uniformly random non-special token (seeded)."""
+    original = forward_with_attention(model, tokenizer, text, max_length)
+    special = special_mask(tokenizer, original.input_ids)
+    (selected_index,) = random_positions(special, 1, np.random.default_rng(seed))
     masked = masked_logits(model, tokenizer, original.input_ids, [selected_index])
     return AblationResult(
         tokens=original.tokens,

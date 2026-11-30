@@ -32,7 +32,12 @@ import transformers
 from scipy.stats import rankdata
 
 from attnlab import viz
-from attnlab.ablation import masked_logits, select_ablation_index, special_mask
+from attnlab.ablation import (
+    masked_logits,
+    random_positions,
+    select_ablation_index,
+    special_mask,
+)
 from attnlab.attention import aggregate_attention, attention_rollout
 from attnlab.baseline import (
     METRIC_CHANGE_LABEL,
@@ -66,6 +71,8 @@ METRIC_NAMES = (
     "random_ablation_flip_rate",
     "random_ablation_mean_prob_shift",
     "random_ablation_mean_margin_shift",
+    "random_ablation_flip_rate_std",
+    "random_ablation_mean_prob_shift_std",
     "rollout_last_layer_spearman_mean",
     "rollout_last_layer_top1_agreement",
     *NOT_IMPLEMENTED,
@@ -83,6 +90,9 @@ class ExampleScores:
     random_flip_rate: float
     random_prob_shift: float
     random_margin_shift: float
+    # one value per draw (NaN where the sentence had fewer content tokens)
+    random_draw_flips: tuple[float, ...]
+    random_draw_prob_shifts: tuple[float, ...]
     rollout_spearman: float
     rollout_top1_agrees: bool
 
@@ -124,10 +134,9 @@ def score_example(
         result.attention[ABLATION_LAYER, ABLATION_HEAD, 0], special
     )
     rng = np.random.default_rng([seed, int(row["idx"])])
-    draws = min(RANDOM_DRAWS, len(content))
-    random_positions = rng.choice(content, size=draws, replace=False).tolist()
+    drawn = random_positions(special, RANDOM_DRAWS, rng)
     logits = masked_logits(
-        model, tokenizer, result.input_ids, [attention_index, *random_positions]
+        model, tokenizer, result.input_ids, [attention_index, *drawn]
     )
     probabilities = _softmax(logits)[:, prediction]
     prob_shift = result.probabilities[prediction] - probabilities
@@ -146,6 +155,8 @@ def score_example(
         random_flip_rate=float(flips[1:].mean()),
         random_prob_shift=float(prob_shift[1:].mean()),
         random_margin_shift=float(margin_shift[1:].mean()),
+        random_draw_flips=_per_draw(flips[1:].astype(float)),
+        random_draw_prob_shifts=_per_draw(prob_shift[1:]),
         rollout_spearman=_rank_correlation(rollout[content], last_layer[content]),
         rollout_top1_agrees=bool(
             np.argmax(rollout[content]) == np.argmax(last_layer[content])
@@ -155,6 +166,18 @@ def score_example(
 
 def _mean(values: Sequence[float]) -> float:
     return round(float(np.nanmean(values)), 6)
+
+
+def _per_draw(values: np.ndarray) -> tuple[float, ...]:
+    padded = np.full(RANDOM_DRAWS, np.nan)
+    padded[: len(values)] = values
+    return tuple(float(v) for v in padded)
+
+
+def _draw_std(per_example: Sequence[tuple[float, ...]]) -> float:
+    """Std (ddof=1) across draws of the dataset-level mean for each draw."""
+    per_draw = np.nanmean(np.asarray(per_example, dtype=float), axis=0)
+    return round(float(np.std(per_draw, ddof=1)), 6)
 
 
 def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
@@ -167,6 +190,12 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
         "random_ablation_mean_prob_shift": _mean([s.random_prob_shift for s in scores]),
         "random_ablation_mean_margin_shift": _mean(
             [s.random_margin_shift for s in scores]
+        ),
+        "random_ablation_flip_rate_std": _draw_std(
+            [s.random_draw_flips for s in scores]
+        ),
+        "random_ablation_mean_prob_shift_std": _draw_std(
+            [s.random_draw_prob_shifts for s in scores]
         ),
         "rollout_last_layer_spearman_mean": _mean([s.rollout_spearman for s in scores]),
         "rollout_last_layer_top1_agreement": _mean(
