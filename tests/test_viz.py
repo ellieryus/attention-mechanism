@@ -80,3 +80,13 @@ def test_layer_head_heatmap_shows_the_matrix_with_one_based_labels():
     assert [t.get_text() for t in figure.axes[0].get_xticklabels()] == ["1", "2", "3"]
     with pytest.raises(ValueError, match="layers, heads"):
         viz.plot_layer_head_heatmap(np.zeros(3), "t", "c")
+
+
+def test_grouped_bars_one_bar_per_group_and_series():
+    figure = viz.plot_grouped_bars(
+        ["a", "b", "c"], {"x": [0.1, 0.2, 0.3], "y": [0.0, 0.1, 0.2]}, "t", "y"
+    )
+    heights = sorted(round(p.get_height(), 6) for p in figure.axes[0].patches)
+    assert heights == [0.0, 0.1, 0.1, 0.2, 0.2, 0.3]
+    with pytest.raises(ValueError, match="2 values for 3 groups"):
+        viz.plot_grouped_bars(["a", "b", "c"], {"x": [1.0, 2.0]}, "t", "y")

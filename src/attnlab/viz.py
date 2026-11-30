@@ -207,3 +207,26 @@ def plot_layer_head_heatmap(
     axis.set_title(title)
     figure.colorbar(image, ax=axis, label=colorbar_label)
     return figure
+
+
+def plot_grouped_bars(
+    groups: Sequence[str],
+    series: Mapping[str, Sequence[float]],
+    title: str,
+    ylabel: str,
+) -> Figure:
+    """Side-by-side bars: one group per x position, one bar per series."""
+    figure = Figure(figsize=(9, 4), layout="tight")
+    axis = figure.subplots()
+    positions = np.arange(len(groups))
+    width = 0.8 / max(len(series), 1)
+    for i, (name, values) in enumerate(series.items()):
+        if len(values) != len(groups):
+            raise ValueError(f"{name}: {len(values)} values for {len(groups)} groups")
+        offset = (i - (len(series) - 1) / 2) * width
+        axis.bar(positions + offset, values, width, label=name)
+    axis.set_xticks(positions, list(groups), rotation=30, ha="right")
+    axis.set_title(title)
+    axis.set_ylabel(ylabel)
+    axis.legend()
+    return figure

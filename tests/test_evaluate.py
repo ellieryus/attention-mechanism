@@ -39,12 +39,15 @@ def test_report_contents(small_report):
     assert len(per_head["median_spearman"]) == 12
     assert {len(row) for row in per_head["median_spearman"]} == {12}
     for name, value in report["metrics"].items():
+        if name.endswith("_incorrect") and value is None:
+            continue  # a small sample can be all correct
         if name not in evaluate_module.NOT_IMPLEMENTED:
             assert isinstance(value, float), name
     for rate in ("accuracy", "ablation_flip_rate", "random_ablation_flip_rate"):
         assert 0.0 <= report["metrics"][rate] <= 1.0
     assert json.loads((out / "eval.json").read_text()) == report
-    assert len(report["figures"]) == 8
+    assert len(report["figures"]) == 9
+    assert (out / "slices.csv").read_text().startswith("slicing,bucket,n,")
     assert report["metrics"]["ig_mean_abs_delta"] < 0.05
     assert all(Path(path).stat().st_size > 0 for path in report["figures"])
 

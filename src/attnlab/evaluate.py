@@ -27,6 +27,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import numpy as np
+import pandas as pd
 import scipy
 import torch
 import transformers
@@ -58,6 +59,7 @@ from attnlab.data import sample_split
 from attnlab.gitstate import git_state
 from attnlab.inference import ForwardResult, forward_with_attention
 from attnlab.models import load_track
+from attnlab.slices import headline, summarize
 
 if TYPE_CHECKING:
     from transformers import PreTrainedModel, PreTrainedTokenizerBase
@@ -87,6 +89,10 @@ METRIC_NAMES = (
     "rollout_last_layer_top1_agreement",
     "ig_mean_abs_delta",
     "ig_delta_over_threshold_fraction",
+    "ablation_flip_rate_correct",
+    "ablation_flip_rate_incorrect",
+    "random_ablation_flip_rate_correct",
+    "random_ablation_flip_rate_incorrect",
     "attention_ig_spearman_mean",
     *(
         f"agreement_{method}_{stat}"
@@ -107,6 +113,7 @@ class ExampleScores:
     idx: int
     correct: bool
     confidence: float
+    n_content: int
     attention_flip: bool
     attention_prob_shift: float
     attention_margin_shift: float
@@ -194,6 +201,7 @@ def score_example(
         idx=int(row["idx"]),
         correct=prediction == int(row["label"]),
         confidence=float(result.probabilities[prediction]),
+        n_content=len(content),
         attention_flip=bool(flips[0]),
         attention_prob_shift=float(prob_shift[0]),
         attention_margin_shift=float(margin_shift[0]),
@@ -215,6 +223,43 @@ def score_example(
         layer_head_spearman=layer_head,
         comprehensiveness=curve,
     )
+
+
+SLICE_MEANS = (
+    "attention_flip",
+    "random_flip_rate",
+    "attention_prob_shift",
+    "random_prob_shift",
+    "comprehensiveness_last_mean_k3",
+    "comprehensiveness_random_k3",
+    "comprehensiveness_ig_k3",
+)
+SLICE_MEDIANS = ("agreement_last_mean_spearman",)
+
+
+def slice_table(scores: Sequence[ExampleScores]) -> pd.DataFrame:
+    """reports/slices.csv: M1 measures per correctness, length, confidence bucket."""
+    records = pd.DataFrame(
+        {
+            "correct": [s.correct for s in scores],
+            "n_content": [s.n_content for s in scores],
+            "confidence": [s.confidence for s in scores],
+            "attention_flip": [float(s.attention_flip) for s in scores],
+            "random_flip_rate": [s.random_flip_rate for s in scores],
+            "attention_prob_shift": [s.attention_prob_shift for s in scores],
+            "random_prob_shift": [s.random_prob_shift for s in scores],
+            **{
+                f"comprehensiveness_{m}_k3": [
+                    s.comprehensiveness[m]["k3"] for s in scores
+                ]
+                for m in ("last_mean", "random", "ig")
+            },
+            "agreement_last_mean_spearman": [
+                s.agreement["last_mean"][0] for s in scores
+            ],
+        }
+    )
+    return summarize(records, SLICE_MEANS, SLICE_MEDIANS)
 
 
 def _mean(values: Sequence[float]) -> float:
@@ -259,6 +304,14 @@ def aggregate(scores: Sequence[ExampleScores]) -> dict[str, float | None]:
     metrics["ig_delta_over_threshold_fraction"] = _mean(
         [s.ig_delta > DELTA_WARNING for s in scores]
     )
+    table = slice_table(scores)
+    for column, prefix in (
+        ("attention_flip", "ablation_flip_rate"),
+        ("random_flip_rate", "random_ablation_flip_rate"),
+    ):
+        by_bucket = headline(table, column)
+        for bucket in ("correct", "incorrect"):
+            metrics[f"{prefix}_{bucket}"] = by_bucket.get(bucket)  # None if absent
     metrics["attention_ig_spearman_mean"] = _mean([s.head0_ig_spearman for s in scores])
     for method in AGREEMENT_METHODS:
         rho_median, rho_iqr = median_iqr([s.agreement[method][0] for s in scores])
@@ -330,6 +383,19 @@ def save_figures(
         title=f"Median Spearman(|IG|, [CLS] attention) per head (n={len(scores)})",
         colorbar_label="Median Spearman",
         center=0.0,
+    )
+    table = slice_table(scores)
+    groups = [
+        f"{s}: {b} (n={n})" for s, b, n in table[["slicing", "bucket", "n"]].values
+    ]
+    figures["slices_flip_rate.png"] = viz.plot_grouped_bars(
+        groups,
+        {
+            "attention-guided": table["attention_flip"].tolist(),
+            "random token": table["random_flip_rate"].tolist(),
+        },
+        title="Flip rate after masking one token, by slice (dev)",
+        ylabel="Flip rate",
     )
     labels = [k_label(k) for k in K_VALUES]
     curves = {
@@ -405,6 +471,7 @@ def evaluate(
         "rows": "layer 1..L", "columns": "head 1..H",
         "median_spearman": layer_head_median(scores).tolist(),
     }  # fmt: skip
+    slice_table(scores).to_csv(out_dir / "slices.csv", index=False)
     (out_dir / "agreement_layer_head.json").write_text(
         json.dumps(per_head, indent=2) + "\n"
     )
