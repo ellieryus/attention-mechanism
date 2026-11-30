@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from matplotlib.figure import Figure
+from matplotlib.patches import Rectangle
 
 from attnlab import viz
 
@@ -86,7 +87,8 @@ def test_grouped_bars_one_bar_per_group_and_series():
     figure = viz.plot_grouped_bars(
         ["a", "b", "c"], {"x": [0.1, 0.2, 0.3], "y": [0.0, 0.1, 0.2]}, "t", "y"
     )
-    heights = sorted(round(p.get_height(), 6) for p in figure.axes[0].patches)
+    bars = [p for p in figure.axes[0].patches if isinstance(p, Rectangle)]
+    heights = sorted(round(bar.get_height(), 6) for bar in bars)
     assert heights == [0.0, 0.1, 0.1, 0.2, 0.2, 0.3]
     with pytest.raises(ValueError, match="2 values for 3 groups"):
         viz.plot_grouped_bars(["a", "b", "c"], {"x": [1.0, 2.0]}, "t", "y")
