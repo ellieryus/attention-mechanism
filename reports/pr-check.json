@@ -1,31 +1,27 @@
 {
   "git": {
-    "head": "15ec3bc1183858bb02862c190111ef3fdac0b299",
+    "head": "80ceb1c562e165efd1c2d5485909b4fba8f7e6b5",
     "dirty": false
   },
   "base": "origin/main",
   "changed_files": [
-    ".claude/agents/report-writer.md",
     ".claude/agents/reviewer.md",
-    ".claude/hooks/guard.py",
-    ".claude/skills/new-experiment/SKILL.md",
     ".claude/skills/open-pr/SKILL.md",
-    ".claude/skills/verify-change/SKILL.md",
-    ".gitignore",
+    ".github/actions/setup/action.yml",
+    ".github/workflows/auto-merge.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/verify.yml",
     "CLAUDE.md",
-    "Makefile",
+    "docs/branch-protection.json",
+    "docs/merge-policy.md",
     "pyproject.toml",
+    "reports/eval.meta.json",
     "reports/verify.json",
-    "scripts/check_rules.py",
-    "src/attnlab/evaluate.py",
-    "src/attnlab/gitstate.py",
+    "src/attnlab/merge_gate.py",
     "src/attnlab/pr_check.py",
-    "src/attnlab/report.py",
-    "src/attnlab/verify.py",
-    "tests/test_check_rules.py",
-    "tests/test_guard_hook.py",
+    "tests/test_merge_gate.py",
     "tests/test_pr_check.py",
-    "tests/test_report.py"
+    "tests/test_workflows.py"
   ],
   "evidence_complete": false,
   "problems": [
@@ -34,6 +30,7 @@
   "changed_metrics": null,
   "low_risk_eligible": false,
   "risk_reasons": [
+    "touches .claude/agents/reviewer.md, .claude/skills/open-pr/SKILL.md, .github/actions/setup/action.yml, .github/workflows/auto-merge.yml, .github/workflows/ci.yml, .github/workflows/verify.yml, src/attnlab/merge_gate.py, src/attnlab/pr_check.py",
     "metric comparison unavailable"
   ],
   "metrics_table": ""
