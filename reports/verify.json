@@ -1,19 +1,69 @@
 {
   "git": {
-    "head": "33d8d3d53cf26175009d3e90fbf89d6a5b5c7755",
+    "head": "9c58e98c184bebb510b3f74000cc6f23512590df",
     "dirty": false
   },
   "steps": [
     {
       "name": "lint",
-      "passed": false,
-      "seconds": 0.08,
+      "passed": true,
+      "seconds": 7.59,
       "commands": [
         {
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
-          "returncode": 1,
-          "seconds": 0.08,
-          "output_tail": "E501 Line too long (113 > 88)\n   --> tests/test_workflows.py:109:89\n    |\n108 | def agent_steps() -> dict[str, dict[str, Any]]:\n109 |     return {s.get(\"name\", s.get(\"uses\", \"\")): s for s in load(\"agent.yml\")[\"jobs\"][\"work\"][\"steps\"]}  # fmt: skip\n    |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^\n\nFound 1 error."
+          "returncode": 0,
+          "seconds": 0.03,
+          "output_tail": "All checks passed!"
+        },
+        {
+          "command": "python -m ruff format --check src tests app scripts notebooks .claude/hooks",
+          "returncode": 0,
+          "seconds": 0.03,
+          "output_tail": "42 files already formatted"
+        },
+        {
+          "command": "pyright",
+          "returncode": 0,
+          "seconds": 7.05,
+          "output_tail": "0 errors, 0 warnings, 0 informations"
+        },
+        {
+          "command": "lint-imports",
+          "returncode": 0,
+          "seconds": 0.15,
+          "output_tail": "\n\n---------\nContracts\n---------\n\nAnalyzed 45 files, 141 dependencies.\n------------------------------------\n\nviz only plots: no models, data, ML frameworks KEPT\nattention math is pure NumPy KEPT\napp uses attnlab, never transformers/datasets directly KEPT\nonly attnlab.data imports datasets KEPT\n\nContracts: 4 kept, 0 broken."
+        },
+        {
+          "command": "python scripts/check_rules.py",
+          "returncode": 0,
+          "seconds": 0.34,
+          "output_tail": "check_rules: 0 violation(s)"
+        }
+      ]
+    },
+    {
+      "name": "tests",
+      "passed": true,
+      "seconds": 18.92,
+      "commands": [
+        {
+          "command": "python -m pytest -q -m not app",
+          "returncode": 0,
+          "seconds": 18.92,
+          "output_tail": "........................................................................ [ 25%]\n........................................................................ [ 50%]\n........................................................................ [ 75%]\n.....................................................................    [100%]\n285 passed, 4 deselected in 15.78s"
+        }
+      ]
+    },
+    {
+      "name": "app",
+      "passed": true,
+      "seconds": 9.06,
+      "commands": [
+        {
+          "command": "python -m pytest -q -m app tests/test_app.py",
+          "returncode": 0,
+          "seconds": 9.06,
+          "output_tail": "....                                                                     [100%]\n4 passed in 6.13s"
         }
       ]
     }

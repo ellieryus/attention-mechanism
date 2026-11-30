@@ -1,26 +1,23 @@
 {
   "git": {
-    "head": "80ceb1c562e165efd1c2d5485909b4fba8f7e6b5",
+    "head": "9c58e98c184bebb510b3f74000cc6f23512590df",
     "dirty": false
   },
   "base": "origin/main",
   "changed_files": [
-    ".claude/agents/reviewer.md",
-    ".claude/skills/open-pr/SKILL.md",
-    ".github/actions/setup/action.yml",
-    ".github/workflows/auto-merge.yml",
+    ".github/ISSUE_TEMPLATE/agent-task.md",
+    ".github/workflows/agent.yml",
     ".github/workflows/ci.yml",
-    ".github/workflows/verify.yml",
     "CLAUDE.md",
-    "docs/branch-protection.json",
+    "docs/agents.md",
     "docs/merge-policy.md",
     "pyproject.toml",
     "reports/eval.meta.json",
     "reports/verify.json",
+    "src/attnlab/agent_queue.py",
     "src/attnlab/merge_gate.py",
-    "src/attnlab/pr_check.py",
+    "tests/test_agent_queue.py",
     "tests/test_merge_gate.py",
-    "tests/test_pr_check.py",
     "tests/test_workflows.py"
   ],
   "evidence_complete": false,
@@ -30,7 +27,7 @@
   "changed_metrics": null,
   "low_risk_eligible": false,
   "risk_reasons": [
-    "touches .claude/agents/reviewer.md, .claude/skills/open-pr/SKILL.md, .github/actions/setup/action.yml, .github/workflows/auto-merge.yml, .github/workflows/ci.yml, .github/workflows/verify.yml, src/attnlab/merge_gate.py, src/attnlab/pr_check.py",
+    "touches .github/ISSUE_TEMPLATE/agent-task.md, .github/workflows/agent.yml, .github/workflows/ci.yml, src/attnlab/agent_queue.py, src/attnlab/merge_gate.py",
     "metric comparison unavailable"
   ],
   "metrics_table": ""
