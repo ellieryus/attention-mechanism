@@ -179,7 +179,13 @@ def score_example(
         "rollout": rollout,
     }
     # Signed IG for the predicted class: top-k = tokens that support it most.
-    ig = integrated_gradients(model, tokenizer, result.input_ids, prediction, IG_STEPS)
+    # Large deltas are counted in ig_delta_over_threshold_fraction, not logged
+    # once per sentence.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        ig = integrated_gradients(
+            model, tokenizer, result.input_ids, prediction, IG_STEPS
+        )
     # A separate RNG stream: the ablation draws above stay exactly as before.
     random_scores = np.random.default_rng([seed, int(row["idx"]), 2]).random(
         len(special)
