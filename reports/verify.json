@@ -1,43 +1,69 @@
 {
   "git": {
-    "head": "4341448890b046ddfa6c0c594c42960b17ba6e33",
+    "head": "baac6fda9d7d9252a4ad5545d6b643b56f0af16b",
     "dirty": true
   },
   "steps": [
     {
       "name": "lint",
       "passed": true,
-      "seconds": 9.18,
+      "seconds": 9.16,
       "commands": [
         {
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
           "returncode": 0,
-          "seconds": 0.09,
+          "seconds": 0.06,
           "output_tail": "All checks passed!"
         },
         {
           "command": "python -m ruff format --check src tests app scripts notebooks .claude/hooks",
           "returncode": 0,
-          "seconds": 0.03,
-          "output_tail": "50 files already formatted"
+          "seconds": 0.04,
+          "output_tail": "55 files already formatted"
         },
         {
           "command": "pyright",
           "returncode": 0,
-          "seconds": 8.24,
+          "seconds": 8.38,
           "output_tail": "0 errors, 0 warnings, 0 informations"
         },
         {
           "command": "lint-imports",
           "returncode": 0,
-          "seconds": 0.15,
-          "output_tail": "\n\n---------\nContracts\n---------\n\nAnalyzed 51 files, 183 dependencies.\n------------------------------------\n\nviz only plots: no models, data, ML frameworks KEPT\nattention math is pure NumPy KEPT\napp uses attnlab, never transformers/datasets directly KEPT\nonly attnlab.data imports datasets KEPT\n\nContracts: 4 kept, 0 broken."
+          "seconds": 0.12,
+          "output_tail": "\n\n---------\nContracts\n---------\n\nAnalyzed 53 files, 209 dependencies.\n------------------------------------\n\nviz only plots: no models, data, ML frameworks KEPT\nattention math is pure NumPy KEPT\napp uses attnlab, never transformers/datasets directly KEPT\nonly attnlab.data imports datasets KEPT\n\nContracts: 4 kept, 0 broken."
         },
         {
           "command": "python scripts/check_rules.py",
           "returncode": 0,
-          "seconds": 0.67,
+          "seconds": 0.56,
           "output_tail": "check_rules: 0 violation(s)"
+        }
+      ]
+    },
+    {
+      "name": "tests",
+      "passed": true,
+      "seconds": 54.52,
+      "commands": [
+        {
+          "command": "python -m pytest -q -m not app",
+          "returncode": 0,
+          "seconds": 54.52,
+          "output_tail": "........................................................................ [ 17%]\n........................................................................ [ 34%]\n........................................................................ [ 51%]\n........................................................................ [ 68%]\n........................................................................ [ 85%]\n............................................................             [100%]\n420 passed, 4 deselected in 51.33s"
+        }
+      ]
+    },
+    {
+      "name": "app",
+      "passed": true,
+      "seconds": 8.46,
+      "commands": [
+        {
+          "command": "python -m pytest -q -m app tests/test_app.py",
+          "returncode": 0,
+          "seconds": 8.46,
+          "output_tail": "....                                                                     [100%]\n4 passed in 5.67s"
         }
       ]
     }
