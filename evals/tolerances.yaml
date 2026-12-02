@@ -20,3 +20,55 @@ metrics:
   random_ablation_mean_margin_shift: 0.005
   rollout_last_layer_spearman_mean: 0.001
   attention_ig_spearman_mean: 0.01
+
+  # --- M1 additions (proposed by Claude; paste under `metrics:` in evals/tolerances.yaml) ---
+  # Counts over dev examples: one example changing is a real change.
+  ablation_flip_rate_correct: 0.0
+  ablation_flip_rate_incorrect: 0.0
+  random_ablation_flip_rate_correct: 0.0
+  random_ablation_flip_rate_incorrect: 0.0
+  random_ablation_flip_rate_std: 0.0
+  # Depends on float IG deltas near the relative 0.05 threshold: allow one example (1/436).
+  ig_relative_delta_over_threshold_fraction: 0.0023
+
+  # Means of continuous quantities: float noise only.
+  random_ablation_mean_prob_shift_std: 0.0005
+  ig_mean_abs_delta: 0.001
+  ig_median_relative_delta: 0.001
+  comprehensiveness_last_mean_k1: 0.0005
+  comprehensiveness_last_mean_k3: 0.0005
+  comprehensiveness_last_mean_k5: 0.0005
+  comprehensiveness_last_mean_k10pct: 0.0005
+  comprehensiveness_last_mean_k20pct: 0.0005
+  comprehensiveness_last_max_k1: 0.0005
+  comprehensiveness_last_max_k3: 0.0005
+  comprehensiveness_last_max_k5: 0.0005
+  comprehensiveness_last_max_k10pct: 0.0005
+  comprehensiveness_last_max_k20pct: 0.0005
+  comprehensiveness_rollout_k1: 0.0005
+  comprehensiveness_rollout_k3: 0.0005
+  comprehensiveness_rollout_k5: 0.0005
+  comprehensiveness_rollout_k10pct: 0.0005
+  comprehensiveness_rollout_k20pct: 0.0005
+  comprehensiveness_random_k1: 0.0005
+  comprehensiveness_random_k3: 0.0005
+  comprehensiveness_random_k5: 0.0005
+  comprehensiveness_random_k10pct: 0.0005
+  comprehensiveness_random_k20pct: 0.0005
+  # IG rankings can reorder near-ties across machines.
+  comprehensiveness_ig_k1: 0.002
+  comprehensiveness_ig_k3: 0.002
+  comprehensiveness_ig_k5: 0.002
+  comprehensiveness_ig_k10pct: 0.002
+  comprehensiveness_ig_k20pct: 0.002
+
+  # Medians/IQRs of per-sentence correlations with |IG|.
+  agreement_last_mean_spearman_median: 0.01
+  agreement_last_mean_spearman_iqr: 0.01
+  agreement_last_mean_kendall_median: 0.01
+  agreement_last_max_spearman_median: 0.01
+  agreement_last_max_spearman_iqr: 0.01
+  agreement_last_max_kendall_median: 0.01
+  agreement_rollout_spearman_median: 0.01
+  agreement_rollout_spearman_iqr: 0.01
+  agreement_rollout_kendall_median: 0.01
