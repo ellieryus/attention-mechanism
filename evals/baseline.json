@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "track": "bert_sst2",
+  "split": "dev",
+  "n_examples": 436,
+  "protocol": {
+    "ablation_layer": -1,
+    "ablation_head": 0,
+    "random_draws": 5,
+    "seed": 42,
+    "partition_seed": 42
+  },
+  "provenance": {
+    "model": "textattack/bert-base-uncased-SST-2",
+    "model_revision": "95f0f6f859b35c8ff0863ae3cd4e2dbc702c0ae2",
+    "dataset_revision": "bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c",
+    "torch": "2.8.0",
+    "transformers": "5.16.1",
+    "scipy": "1.18.1"
+  },
+  "metrics": {
+    "accuracy": 0.917431,
+    "ablation_flip_rate": 0.057339,
+    "ablation_mean_prob_shift": 0.056259,
+    "ablation_mean_margin_shift": 0.90574,
+    "random_ablation_flip_rate": 0.037806,
+    "random_ablation_mean_prob_shift": 0.033263,
+    "random_ablation_mean_margin_shift": 0.652627,
+    "rollout_last_layer_spearman_mean": 0.139465,
+    "rollout_last_layer_top1_agreement": 0.135321,
+    "attention_ig_spearman_mean": null
+  },
+  "not_implemented": [
+    "attention_ig_spearman_mean"
+  ],
+  "figures": [
+    "reports/figures/ablation_margin_shift.png",
+    "reports/figures/ablation_prob_shift.png",
+    "reports/figures/rollout_vs_last_layer_spearman.png",
+    "reports/figures/worked_example_last_layer.png",
+    "reports/figures/worked_example_rollout.png"
+  ]
+}

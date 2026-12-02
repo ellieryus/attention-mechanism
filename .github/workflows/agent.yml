@@ -59,7 +59,7 @@ jobs:
     concurrency:
       group: agent-issue-${{ matrix.issue }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 210
     permissions:
       contents: write # fetch; claude[bot] pushes with the Claude App token
       pull-requests: write # open the PR, post the verdict, enable auto-merge

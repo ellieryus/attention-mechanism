@@ -47,7 +47,9 @@ jobs:
   eval:
     name: eval
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Full dev eval incl. Integrated Gradients (436 x 50 steps on CPU); the
+    # measured wall time of each run is in reports/eval.meta.json.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup

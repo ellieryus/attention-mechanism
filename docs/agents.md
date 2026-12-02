@@ -118,7 +118,8 @@ into the issue.
   bot. A PR that changes a workflow touches `.github/` and always waits for
   you, but its workflow could run before you review it.
 - **Cost.** Each issue is up to two agent runs (`--max-turns` 80 and 40), plus
-  about 30 minutes of runner time for evidence and the CI wait. Nightly runs
+  up to about 2 hours of runner time for evidence (the full eval includes
+  Integrated Gradients) and the CI wait. Nightly runs
   cost money even when no PR merges.
 - **Issue text is instructions.** Only maintainers' issues are picked. Text
   added later in comments is not given to the agent.

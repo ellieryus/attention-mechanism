@@ -1,4 +1,4 @@
-.PHONY: install fetch test verify lint eval pr-check report baseline notebook format app
+.PHONY: install fetch test verify lint eval pr-check report baseline notebook format app sweep
 
 # Offline: use only the pinned revisions already in the HuggingFace cache.
 OFFLINE := HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
@@ -21,6 +21,9 @@ lint:               ## static rules only (same commands as the verify lint step)
 
 eval:               ## metrics + figures -> reports/, compared with evals/baseline.json
 	$(OFFLINE) uv run python -m attnlab.evaluate --split dev
+
+sweep:              ## all 144 heads: ablation flip rate on dev -> reports/sweep.json
+	$(OFFLINE) uv run python -m attnlab.sweep
 
 pr-check:           ## is the evidence fresh? did metrics move? low-risk eligible?
 	uv run python -m attnlab.pr_check
