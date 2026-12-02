@@ -23,4 +23,5 @@ reports/pr-check.json
 reports/rendered/
 reports/agreement_layer_head.json
 reports/sweep.json
+reports/protocol_dev.json
 reports/slices.csv

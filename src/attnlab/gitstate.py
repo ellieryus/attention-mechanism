@@ -17,6 +17,7 @@ GENERATED = (
     "reports/agreement_layer_head.json",
     "reports/sweep.json",
     "reports/slices.csv",
+    "reports/protocol_dev.json",
     "reports/figures/",
     "reports/rendered/",
 )

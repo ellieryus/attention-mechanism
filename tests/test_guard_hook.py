@@ -281,3 +281,12 @@ def test_garbage_input_does_not_block():
         check=False,
     )  # fmt: skip
     assert result.returncode == 0
+
+
+def test_final_eval_is_human_only():
+    assert bash("make final-eval") == 2
+    assert bash("make eval && make final-eval") == 2
+    assert bash("uv run python -m attnlab.final_eval --out-dir x") == 2
+    assert bash("python -m attnlab.final_eval") == 2
+    assert bash("cat src/attnlab/final_eval.py") == 0
+    assert bash("make eval") == 0

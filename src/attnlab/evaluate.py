@@ -64,6 +64,8 @@ from attnlab.data import sample_split
 from attnlab.gitstate import git_state
 from attnlab.inference import ForwardResult, forward_with_attention
 from attnlab.models import load_track
+from attnlab.protocol import HEADS as PROTOCOL_HEADS
+from attnlab.protocol import analyze as analyze_protocol
 from attnlab.slices import headline, summarize
 
 if TYPE_CHECKING:
@@ -184,6 +186,11 @@ def score_example(
         "last_mean": last_layer,
         "last_max": aggregate_attention(result.attention, -1, "max")[0],
         "rollout": rollout,
+        # Single heads of docs/protocol.md (V4, V5): scored, not in METRIC_NAMES.
+        **{
+            name: result.attention[layer, head, 0]
+            for name, (layer, head) in PROTOCOL_HEADS.items()
+        },
     }
     # Signed IG for the predicted class: top-k = tokens that support it most.
     # Large deltas are counted in ig_relative_delta_over_threshold_fraction, not
@@ -490,6 +497,11 @@ def evaluate(
         "median_spearman": layer_head_median(scores).tolist(),
     }  # fmt: skip
     slice_table(scores).to_csv(out_dir / "slices.csv", index=False)
+    # The docs/protocol.md decision rule applied to dev: a preview, not a result.
+    protocol_dev = {"split": "dev", **analyze_protocol(scores)}
+    (out_dir / "protocol_dev.json").write_text(
+        json.dumps(protocol_dev, indent=2) + "\n"
+    )
     (out_dir / "agreement_layer_head.json").write_text(
         json.dumps(per_head, indent=2) + "\n"
     )

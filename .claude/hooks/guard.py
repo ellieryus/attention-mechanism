@@ -14,6 +14,9 @@ blocks the call and shows stderr to the agent as the reason. Blocked:
 * any change to the protected baselines and tolerances, whether through the
   Edit, Write, MultiEdit or NotebookEdit tools, a shell command that writes to
   them, or ``make baseline`` (humans accept new baselines, agents do not);
+* reading the held-out test split: ``make final-eval`` or
+  ``python -m attnlab.final_eval`` (run once, by a human, after the protocol
+  is frozen);
 * ad-hoc verification code: ``python -c``, Python fed from stdin or a
   heredoc, running a ``.py`` file outside the project's code directories, and
   writing new ``.py`` files outside them. Agents verify with the fixed CLIs
@@ -212,6 +215,12 @@ def _is_make_baseline(tokens: list[str]) -> bool:
     return Path(tokens[0]).name in ("make", "gmake") and "baseline" in tokens[1:]
 
 
+def _is_final_eval(tokens: list[str]) -> bool:
+    if Path(tokens[0]).name in ("make", "gmake") and "final-eval" in tokens[1:]:
+        return True
+    return "attnlab.final_eval" in tokens
+
+
 def check_bash(command: str, project_dir: Path, depth: int = 0) -> str | None:
     for part in SEPARATORS.split(command):
         for tokens in _segments(part):
@@ -229,6 +238,11 @@ def check_bash(command: str, project_dir: Path, depth: int = 0) -> str | None:
                 return (
                     "`make baseline` accepts new metrics as the baseline: only a "
                     "human runs it. Report the eval diff and ask for review."
+                )
+            if _is_final_eval(tokens):
+                return (
+                    "The final evaluation reads the held-out test split: only a "
+                    "human runs it, once, after docs/protocol.md is FROZEN."
                 )
             if _is_force_push(tokens):
                 return (

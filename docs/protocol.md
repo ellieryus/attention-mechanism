@@ -59,9 +59,10 @@ uses `[MASK]`, the same rule as dev.
   tokens are masked. One number per variant, so no choice of k after the fact.
 - **Primary, agreement:** per-sentence Spearman between the variant's scores
   and |IG|; summary is the median.
-- **Secondary:** comprehensiveness at each k, Kendall tau-b, flip rate for the
-  top-1 token, and all of these split by correct/incorrect prediction,
-  length tercile and confidence bucket.
+- **Secondary:** comprehensiveness at each k, AOPC of every variant and of
+  both references, median Kendall tau-b with |IG|, and AOPC minus random split
+  by correct/incorrect prediction. These are reported without intervals and
+  do not enter the decision.
 
 ## 5. Decision rule: "attention tracks the model" for a variant
 
@@ -77,8 +78,18 @@ a Bonferroni correction of 0.05 over five. The 0.3 threshold is a conventional
 "moderate" correlation and is set before seeing the test data; on dev, V1 and
 V2 fall below it, so the rule is not tuned to pass them.
 
-A variant meeting only (1) is reported as "ranks tokens the model is sensitive
-to, but disagrees with IG"; meeting neither, as "no evidence of tracking".
+Each variant gets exactly one of four labels (`attnlab.protocol.DECISIONS`):
+
+| (1) | (2) | Label |
+|---|---|---|
+| yes | yes | `tracks_model` |
+| yes | no | `above_random_but_disagrees_with_ig` |
+| no | yes | `agrees_with_ig_but_not_above_random` |
+| no | no | `no_evidence_of_tracking` |
+
+Sentences where a correlation is undefined (fewer than three content tokens,
+or constant scores) are left out of the Spearman median and its interval; the
+number used is reported.
 
 Bootstrap: 2000 resamples of sentences with replacement, seed 42, percentile
 intervals, the same resampled sentences for the variant and random (paired).
@@ -99,14 +110,20 @@ No subsampling, no filtering by prediction or length.
   shift, but the absolute drops are not interpreted on their own.
 - **Determinism:** final_eval is run twice; the outputs must be identical.
 
-## 8. Required before freezing
+## 8. Implementation
 
-- Bootstrap CIs and the AOPC summary implemented in `attnlab` with tests (they
-  do not exist yet; M1 only reports point estimates).
-- Per-head [CLS] scores for V4/V5 added to the comprehensiveness and agreement
-  computation.
-- `final_eval` writing `reports/final_eval.json` with the variants, metrics and
-  decisions above, and nothing else.
+- Every constant above lives in `attnlab.protocol` (variants, heads, k,
+  level, resamples, seed, threshold); `tests/test_protocol.py` fails if this
+  document and the code disagree.
+- `make eval` applies the same rule to dev and writes
+  `reports/protocol_dev.json`: a preview to read before freezing, not a
+  result.
+- `make final-eval` (human only; the agent hook blocks it) refuses to run
+  until the status line above says FROZEN, scores the test pool with the same
+  `score_example` as dev, and writes `reports/final_eval.json`. It refuses to
+  overwrite an existing result. Determinism check: run
+  `python -m attnlab.final_eval --out-dir reports/rerun` and compare the two
+  files with `cmp`.
 
 ## 9. Known limits
 
