@@ -1,18 +1,18 @@
 {
   "git": {
-    "head": "890c84c5087d571230f209ac3d07fa25253114a7",
+    "head": "564f69d67552c03333ebf90f4b77343f072cf922",
     "dirty": true
   },
   "steps": [
     {
       "name": "lint",
       "passed": true,
-      "seconds": 7.48,
+      "seconds": 8.08,
       "commands": [
         {
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
           "returncode": 0,
-          "seconds": 0.03,
+          "seconds": 0.1,
           "output_tail": "All checks passed!"
         },
         {
@@ -24,19 +24,19 @@
         {
           "command": "pyright",
           "returncode": 0,
-          "seconds": 6.83,
+          "seconds": 7.45,
           "output_tail": "0 errors, 0 warnings, 0 informations"
         },
         {
           "command": "lint-imports",
           "returncode": 0,
-          "seconds": 0.1,
+          "seconds": 0.13,
           "output_tail": "\n\n---------\nContracts\n---------\n\nAnalyzed 53 files, 209 dependencies.\n------------------------------------\n\nviz only plots: no models, data, ML frameworks KEPT\nattention math is pure NumPy KEPT\napp uses attnlab, never transformers/datasets directly KEPT\nonly attnlab.data imports datasets KEPT\n\nContracts: 4 kept, 0 broken."
         },
         {
           "command": "python scripts/check_rules.py",
           "returncode": 0,
-          "seconds": 0.5,
+          "seconds": 0.38,
           "output_tail": "check_rules: 0 violation(s)"
         }
       ]
@@ -44,26 +44,26 @@
     {
       "name": "tests",
       "passed": true,
-      "seconds": 54.38,
+      "seconds": 58.56,
       "commands": [
         {
           "command": "python -m pytest -q -m not app",
           "returncode": 0,
-          "seconds": 54.38,
-          "output_tail": "........................................................................ [ 17%]\n........................................................................ [ 34%]\n..............................................................s......... [ 51%]\n........................................................................ [ 68%]\n........................................................................ [ 85%]\n...............................................................          [100%]\n422 passed, 1 skipped, 4 deselected in 51.81s"
+          "seconds": 58.56,
+          "output_tail": "........................................................................ [ 16%]\n........................................................................ [ 33%]\n..............................................................s......... [ 50%]\n........................................................................ [ 67%]\n........................................................................ [ 84%]\n..................................................................       [100%]\n425 passed, 1 skipped, 4 deselected in 55.59s"
         }
       ]
     },
     {
       "name": "app",
       "passed": true,
-      "seconds": 8.81,
+      "seconds": 8.6,
       "commands": [
         {
           "command": "python -m pytest -q -m app tests/test_app.py",
           "returncode": 0,
-          "seconds": 8.81,
-          "output_tail": "....                                                                     [100%]\n4 passed in 5.85s"
+          "seconds": 8.6,
+          "output_tail": "....                                                                     [100%]\n4 passed in 5.86s"
         }
       ]
     }
