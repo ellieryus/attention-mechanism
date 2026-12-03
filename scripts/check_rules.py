@@ -27,6 +27,8 @@ R5  No overclaiming: a sentence may not assert that attention *is* an
 R6  Report drafts (reports/drafts/*.md) contain no hand-written decimal
     numbers. Every value is a ``{{placeholder}}`` that ``make report`` fills
     from reports/eval.json, so a draft cannot invent or mistype a metric.
+    A line containing ``<!-- number-ok -->`` is exempt, for numbers that
+    are facts rather than results (a course credit count, an arXiv id).
 """
 
 from __future__ import annotations
@@ -205,6 +207,7 @@ def check_show(source: Source) -> Iterator[Violation]:
 PROSE_SKIP_DIRS = {".venv", ".git", "node_modules", ".pytest_cache", ".ruff_cache"}
 DRAFTS = "reports/drafts/"
 CLAIM_OK = "<!-- claim-ok -->"
+NUMBER_OK = "<!-- number-ok -->"
 ATTENTION = r"attention(?:[- ](?:weights?|scores?|maps?|patterns?|heads?))?"
 OVERCLAIMS = [
     re.compile(
@@ -291,6 +294,8 @@ def check_draft_numbers(document: Prose) -> Iterator[Violation]:
     if not document.path.startswith(DRAFTS):
         return
     for number, line in enumerate(document.lines, start=1):
+        if NUMBER_OK in line:
+            continue
         for match in DECIMAL.finditer(PLACEHOLDER.sub("", line)):
             yield Violation(
                 document.path,

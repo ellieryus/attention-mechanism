@@ -92,3 +92,17 @@ def test_grouped_bars_one_bar_per_group_and_series():
     assert heights == [0.0, 0.1, 0.1, 0.2, 0.2, 0.3]
     with pytest.raises(ValueError, match="2 values for 3 groups"):
         viz.plot_grouped_bars(["a", "b", "c"], {"x": [1.0, 2.0]}, "t", "y")
+
+
+def test_plot_intervals_checks_alignment_and_order():
+    figure = viz.plot_intervals(["a", "b"], [0.1, -0.2], [0.0, -0.3], [0.2, -0.1],
+                                title="t", xlabel="x", threshold=0.3)  # fmt: skip
+    assert isinstance(figure, Figure)
+    lines = [
+        np.asarray(line.get_xdata())[0] for line in figure.axes[0].get_lines()[-2:]
+    ]
+    assert lines == [0.0, 0.3]  # zero line and threshold line
+    with pytest.raises(ValueError, match="align"):
+        viz.plot_intervals(["a"], [0.1, 0.2], [0.0], [0.2], title="t", xlabel="x")
+    with pytest.raises(ValueError, match="inside"):
+        viz.plot_intervals(["a"], [0.5], [0.0], [0.2], title="t", xlabel="x")

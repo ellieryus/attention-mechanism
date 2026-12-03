@@ -230,3 +230,38 @@ def plot_grouped_bars(
     axis.set_ylabel(ylabel)
     axis.legend()
     return figure
+
+
+def plot_intervals(
+    labels: Sequence[str],
+    estimates: Sequence[float],
+    lows: Sequence[float],
+    highs: Sequence[float],
+    title: str,
+    xlabel: str,
+    threshold: float | None = None,
+) -> Figure:
+    """Point estimates with interval bars, one row per label, top to bottom.
+
+    A vertical line marks zero; ``threshold`` adds a dashed line (e.g. a
+    pre-registered cut-off).
+    """
+    if not len(labels) == len(estimates) == len(lows) == len(highs):
+        raise ValueError("labels, estimates, lows and highs must align")
+    if any(
+        lo > est or est > hi for lo, est, hi in zip(lows, estimates, highs, strict=True)
+    ):
+        raise ValueError("every estimate must lie inside its interval")
+    figure = Figure(figsize=(7, 0.6 * len(labels) + 1.4), layout="tight")
+    axis = figure.subplots()
+    rows = np.arange(len(labels))[::-1]
+    estimate = np.asarray(estimates, dtype=float)
+    errors = np.vstack([estimate - np.asarray(lows), np.asarray(highs) - estimate])
+    axis.errorbar(estimate, rows, xerr=errors, fmt="o", capsize=4, color="black")
+    axis.axvline(0.0, color="grey", linewidth=1)
+    if threshold is not None:
+        axis.axvline(threshold, color="grey", linestyle="--", linewidth=1)
+    axis.set_yticks(rows, list(labels))
+    axis.set_title(title)
+    axis.set_xlabel(xlabel)
+    return figure

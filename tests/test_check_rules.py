@@ -174,3 +174,9 @@ def test_main_exit_code(tmp_path):
     dirty = make_repo(tmp_path / "dirty", {"app/main.py": 'x = d["test"]\n'})
     assert check_rules.main(["check_rules", str(clean)]) == 0
     assert check_rules.main(["check_rules", str(dirty)]) == 1
+
+
+def test_r6_number_ok_exempts_only_its_own_line(tmp_path):
+    draft = "BUSA 611 (1.5 credits) <!-- number-ok -->\nAccuracy was 0.917 on dev.\n"
+    found = rules(tmp_path, {"reports/drafts/results.md": draft})
+    assert found == [("reports/drafts/results.md", "R6")]

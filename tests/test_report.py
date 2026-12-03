@@ -10,6 +10,7 @@ from attnlab.report import (
     NOT_AVAILABLE,
     UnknownPlaceholderError,
     main,
+    primary_figures,
     render,
     with_sources,
 )
@@ -65,9 +66,9 @@ def test_other_result_files_fill_namespaced_placeholders(tmp_path):
     final.write_text(json.dumps({"primary": {"rollout": {"decision": "none"}}}))
     merged = with_sources(
         {"metrics": {"accuracy": 0.9}},
-        {"test": final, "sweep": tmp_path / "missing.json"},
+        {"final": final, "sweep": tmp_path / "missing.json"},
     )
-    text = "{{accuracy}} {{test.primary.rollout.decision}}"
+    text = "{{accuracy}} {{final.primary.rollout.decision}}"
     assert render(text, merged) == "0.9 none"
     with pytest.raises(UnknownPlaceholderError, match="sweep"):
         render("{{sweep.top_heads}}", merged)  # a missing source is not blank
@@ -75,7 +76,7 @@ def test_other_result_files_fill_namespaced_placeholders(tmp_path):
 
 def test_namespace_may_not_shadow_an_eval_field(tmp_path):
     with pytest.raises(ValueError, match="already used"):
-        with_sources({"test": 1}, {"test": tmp_path / "x.json"})
+        with_sources({"final": 1}, {"final": tmp_path / "x.json"})
 
 
 def test_list_elements_by_position():
@@ -84,3 +85,28 @@ def test_list_elements_by_position():
     for bad in ("{{top.2.head}}", "{{top.x.head}}"):
         with pytest.raises(UnknownPlaceholderError):
             render(bad, report)
+
+
+def _interval(estimate):
+    return {"estimate": estimate, "low": estimate - 0.1, "high": estimate + 0.1}
+
+
+def test_primary_figures_cover_every_variant():
+    from attnlab.report import VARIANT_LABELS
+
+    test = {
+        "n_sentences": 10,
+        "settings": {"level": 0.99, "spearman_threshold": 0.3},
+        "primary": {
+            v: {
+                "aopc_minus_random": _interval(0.1),
+                "spearman_with_abs_ig_median": _interval(0.2),
+            }
+            for v in VARIANT_LABELS
+        },
+    }
+    figures = primary_figures(test)
+    assert set(figures) == {"test_aopc_minus_random.png", "test_spearman_with_ig.png"}
+    for figure in figures.values():
+        labels = [t.get_text() for t in figure.axes[0].get_yticklabels()]
+        assert sorted(labels) == sorted(VARIANT_LABELS.values())

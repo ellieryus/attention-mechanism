@@ -1,4 +1,4 @@
-.PHONY: install fetch test verify lint eval pr-check report baseline notebook format app sweep final-eval
+.PHONY: install fetch test verify lint eval pr-check report baseline notebook format app sweep final-eval report-docx
 
 # Offline: use only the pinned revisions already in the HuggingFace cache.
 OFFLINE := HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
@@ -33,6 +33,9 @@ pr-check:           ## is the evidence fresh? did metrics move? low-risk eligibl
 
 report:             ## fill reports/drafts/*.md placeholders from reports/eval.json
 	uv run python -m attnlab.report
+
+report-docx: report ## Word version: Times New Roman 12, headings 14 bold, ruled tables, figures embedded
+	pandoc reports/rendered/report.md -f markdown -o reports/rendered/report.docx --reference-doc=reports/templates/reference.docx --resource-path=.
 
 baseline:          ## HUMAN ONLY: accept reports/eval.json as the new baseline
 	@test -f reports/eval.json || { echo "Run 'make eval' first."; exit 1; }

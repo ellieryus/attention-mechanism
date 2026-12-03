@@ -66,14 +66,16 @@ and any agent edit to `evals/baseline.json`, `evals/tolerances.yaml` or
 | Command | What it does | Evidence |
 |---|---|---|
 | `make verify` | lint, tests, Streamlit smoke run (`AppTest`: app loads, each model selectable, a custom sentence renders heatmaps) | `reports/verify.json` |
-| `make eval` | BERT/SST-2 dev metrics (accuracy, attention-guided vs random-token ablation, rollout vs last layer; IG Spearman once implemented) + figures, compared with `evals/baseline.json` | `reports/eval.json`, `reports/figures/` |
+| `make eval` | BERT/SST-2 dev metrics (accuracy, attention-guided vs random-token ablation, rollout vs last layer, Integrated Gradients agreement, comprehensiveness, slices) + figures, compared with `evals/baseline.json`; also writes `reports/protocol_dev.json` (the frozen decision rule applied to dev) | `reports/eval.json`, `reports/figures/` |
 | `make baseline` | **human only**: accept `reports/eval.json` as the new baseline | `evals/baseline.json` |
+| `make final-eval` | **human only, once**: applies the frozen `docs/protocol.md` to the held-out test split; refuses before the protocol is FROZEN or if a result exists | `reports/final_eval.json` |
+| `make report` | fills `reports/drafts/*.md` placeholders from the result files (no hand-typed numbers) and draws the test figures | `reports/rendered/` |
 
 `make eval` exits 1 if any metric moves beyond `evals/tolerances.yaml`, unless
 it runs in CI for a PR labelled `metric-change` (then it prints the diff for
 review). It exits 2 if there is no baseline or the protocol differs. Only the
 `dev` split is accepted: GLUE validation also holds the held-out half.
-CI (`.github/workflows/verify.yml`) runs `make verify` and `make eval` on every PR.
+CI (`.github/workflows/ci.yml`) runs `make lint`, `make verify` and `make eval` on every PR.
 
 ## Setup
 
@@ -87,6 +89,8 @@ make verify      # lint + tests + app smoke run
 make eval        # metrics + figures, gated against the baseline
 make notebook    # execute notebooks/exploration.ipynb top to bottom
 make app         # streamlit run app/main.py
+make sweep       # all 144 heads on 100 dev rows -> reports/sweep.json
+make report-docx # fill the report from the result files -> reports/rendered/report.docx
 ```
 
 Everything except `make fetch` runs offline (`HF_HUB_OFFLINE=1`) against the

@@ -9,8 +9,8 @@ in scripts/check_rules.py). They contain placeholders, filled here from
 * ``{{n_examples}}``, ``{{protocol.ablation_head}}``,
   ``{{provenance.model_revision}}`` - any other field, by dotted path.
 * ``{{sweep.top_heads.0.layer}}`` - list elements by 0-based position;
-* ``{{test.primary.rollout.decision}}`` - a field of another result file,
-  under its namespace: ``test`` (reports/final_eval.json), ``dev_protocol``
+* ``{{final.primary.rollout.decision}}`` - a field of another result file,
+  under its namespace: ``final`` (reports/final_eval.json), ``dev_protocol``
   (reports/protocol_dev.json), ``sweep`` (reports/sweep.json).
 
 An unknown placeholder is an error, and a metric that is not implemented
@@ -28,11 +28,15 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from matplotlib.figure import Figure
+
+from attnlab import viz
+
 PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*(?::\s*([^}]*?))?\s*\}\}")
 NOT_AVAILABLE = "n/a (not implemented)"
 # Other result files, each under a namespace of its own.
 SOURCES = {
-    "test": Path("reports/final_eval.json"),
+    "final": Path("reports/final_eval.json"),
     "dev_protocol": Path("reports/protocol_dev.json"),
     "sweep": Path("reports/sweep.json"),
 }
@@ -103,6 +107,50 @@ def with_sources(
     return merged
 
 
+VARIANT_LABELS = {
+    "last_mean": "V1 last layer, mean",
+    "last_max": "V2 last layer, max",
+    "rollout": "V3 rollout",
+    "head_l12h1": "V4 layer 12, head 1",
+    "head_l11h11": "V5 layer 11, head 11",
+}
+
+
+def primary_figures(test: Mapping[str, Any]) -> dict[str, Figure]:
+    """Interval charts of the primary test results (reports/final_eval.json)."""
+    primary = test["primary"]
+    level = f"{test['settings']['level']:.0%}"
+    n = test["n_sentences"]
+    figures = {}
+    for name, key, title, xlabel, threshold in (
+        (
+            "test_aopc_minus_random.png",
+            "aopc_minus_random",
+            f"Masking test: gain over random ({level} intervals, test n={n})",
+            "AOPC of the variant minus AOPC of random ranking",
+            None,
+        ),
+        (
+            "test_spearman_with_ig.png",
+            "spearman_with_abs_ig_median",
+            f"Agreement with Integrated Gradients ({level} intervals, test n={n})",
+            "Median Spearman correlation with |IG| (dashed: threshold)",
+            test["settings"]["spearman_threshold"],
+        ),
+    ):
+        rows = [primary[variant][key] for variant in VARIANT_LABELS]
+        figures[name] = viz.plot_intervals(
+            list(VARIANT_LABELS.values()),
+            [r["estimate"] for r in rows],
+            [r["low"] for r in rows],
+            [r["high"] for r in rows],
+            title=title,
+            xlabel=xlabel,
+            threshold=threshold,
+        )
+    return figures
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m attnlab.report")
     parser.add_argument("--eval", type=Path, default=Path("reports/eval.json"))
@@ -126,6 +174,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             continue
         (args.out / draft.name).write_text(rendered)
         print(f"ok   {draft} -> {args.out / draft.name}")
+    if "final" in report:
+        (args.out / "figures").mkdir(parents=True, exist_ok=True)
+        for name, figure in primary_figures(report["final"]).items():
+            figure.savefig(args.out / "figures" / name, dpi=150)
+            print(f"ok   figure -> {args.out / 'figures' / name}")
     print(f"rendered {len(drafts) - failed} of {len(drafts)} draft(s)")
     return 1 if failed else 0
 
