@@ -45,8 +45,7 @@ Skills: `verify-change`, `open-pr`, `new-experiment` (in `.claude/skills/`).
 | Baseline, tolerances, golden fixture, `make baseline`: humans only | hook |
 | `metric-change` label: humans only; `low-risk` only if `pr-check` allows | hook |
 | No force push, no `gh pr merge` | hook |
-| Merge: `lint`/`verify`/`eval` green; auto only if `low-risk` + clean reviewer verdict | branch protection, `merge_gate` (docs/merge-policy.md) |
-| Agents on Actions: evidence, PR, label and verdict come from the workflow, not the agent | `agent.yml`, `agent_queue`, tests (docs/agents.md) |
+| Merge: `lint`/`verify`/`eval` green, then a human merges | CI (`.github/workflows/ci.yml`), hook |
 
 If a metric moves on purpose, say so in the PR and ask the human for the
 `metric-change` label and a new baseline.

@@ -52,7 +52,7 @@ This section explains the idea in plain terms. Readers who know Transformers can
 
 # The tool: Attention Explorer
 
-The tool is a web application written in Python with Streamlit. It loads the models through the Hugging Face Transformers library (Wolf et al., 2020).
+The tool is a web application written in Python with Streamlit. It loads the models through the Hugging Face Transformers library (Wolf et al., 2020). A live version runs at <https://attention-explorer.streamlit.app/>. It is hosted for free on Streamlit Community Cloud, so after some hours without visitors it goes to sleep, and the first visit then takes about a minute to wake it up.
 
 **What the user can do.**
 
@@ -183,7 +183,7 @@ I built an interactive tool that shows attention inside BERT and GPT-2, and used
 
 # Reproducibility
 
-The code is in the project repository as the `attnlab` package. `make verify` runs the style checks and all automated tests; `make eval` recomputes every dev number in this report and compares it with saved reference values; `make final-eval` runs the held-out evaluation and refuses to run twice or before the procedure is frozen; `make report` fills every number in this report from the saved result files, so none was typed by hand. The frozen procedure is in `docs/protocol.md`.
+The code is in the project repository (<https://github.com/ellieryus/attention-mechanism>) as the `attnlab` package. `make verify` runs the style checks and all automated tests; `make eval` recomputes every dev number in this report and compares it with saved reference values; `make final-eval` runs the held-out evaluation and refuses to run twice or before the procedure is frozen; `make report` fills every number in this report from the saved result files, so none was typed by hand. The frozen procedure is in `docs/protocol.md`.
 
 # References
 

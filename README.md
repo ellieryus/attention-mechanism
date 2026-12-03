@@ -6,22 +6,49 @@ critical evaluation of one question:
 
 > Do attention weights reliably explain model predictions?
 
+**Live app:** <https://attention-explorer.streamlit.app/> (Streamlit Community
+Cloud, deployed from `main`; it sleeps when unused and takes about a minute to
+wake up).
+
+## Where to start
+
+| To see | Open |
+|---|---|
+| The final report | `reports/drafts/report.md` (source; numbers are filled in by `make report`, Word version by `make report-docx`) |
+| The evaluation procedure, frozen before the test run | [`docs/protocol.md`](docs/protocol.md) |
+| Held-out test results | `reports/final_eval.json` |
+| Dev results and figures | `reports/eval.json`, `reports/figures/` |
+| A guided walk-through | `notebooks/exploration.ipynb` |
+| What every file in `reports/` is | [`reports/README.md`](reports/README.md) |
+
 ## Layout
 
 ```text
-src/attnlab/        all stable logic
+src/attnlab/        the library: everything below is tested
   config.py         frozen ExperimentConfig: seeds, pinned model/dataset revisions, splits
-  data.py           set_seed, sample_split, prepare_datasets (test split guarded)
+  data.py           sampling; the held-out test split is guarded
   models.py         load_track(track) -> (model, tokenizer); the only model loader, eager attention
-  inference.py      forward passes -> results table + attention as NumPy (layers, heads, q, k)
-  attention.py      pure NumPy: aggregation, rollout, toy scaled dot-product attention
-  ablation.py       attention-guided ablation (never masks special tokens)
+  inference.py      forward passes -> predictions + attention as NumPy (layers, heads, q, k)
+  attention.py      pure NumPy: aggregation, rollout
+  ablation.py       attention-guided and random-token masking (never masks special tokens)
+  attribution.py    Integrated Gradients for the BERT classifier
+  agreement.py      rank agreement between attention and Integrated Gradients
+  stats.py          paired percentile bootstrap over sentences
+  protocol.py       the decision rule of docs/protocol.md, as code
+  slices.py         results by correctness, length and confidence
   viz.py            plots from arrays/tables; returns matplotlib Figures
-  final_eval.py     the only entry point allowed to read the held-out test split
-notebooks/          exploration.ipynb: narrative + calls into attnlab (no function definitions)
+  evaluate.py       make eval: dev metrics + figures, gated against evals/baseline.json
+  sweep.py          make sweep: masking effect of all 144 heads
+  final_eval.py     make final-eval: the only entry point allowed to read the test split
+  report.py         make report: fills report placeholders from result files
+  verify.py, pr_check.py, baseline.py, gitstate.py, fetch.py   evidence and setup CLIs
 app/                Streamlit UI (thin consumer of attnlab)
+notebooks/          exploration.ipynb: narrative + calls into attnlab (no function definitions)
 tests/              one test module per invariant; fixtures/ holds the golden baseline
-reports/            methodology, findings, figures
+docs/protocol.md    the frozen evaluation protocol
+evals/              baseline metrics and tolerances (changed by a human only)
+reports/            results, figures and the report (see reports/README.md)
+scripts/            check_rules.py: project-specific lint rules
 ```
 
 ## Splits

@@ -50,5 +50,5 @@ format:
 	uv run ruff format $(PY_PATHS)
 	uv run ruff check --fix $(PY_PATHS)
 
-app:
+app:                ## run the app locally (live version: attention-explorer.streamlit.app)
 	uv run streamlit run app/main.py
