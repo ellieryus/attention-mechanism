@@ -34,10 +34,22 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
 
 
+def _is_final_eval_module(module_globals: dict[str, Any]) -> bool:
+    """True for attnlab.final_eval, imported or run with ``python -m``.
+
+    Under ``python -m attnlab.final_eval`` the module's ``__name__`` is
+    ``"__main__"``; its ``__spec__.name`` still names the real module.
+    """
+    if module_globals.get("__name__") == FINAL_EVAL_MODULE:
+        return True
+    spec = module_globals.get("__spec__")
+    return getattr(spec, "name", None) == FINAL_EVAL_MODULE
+
+
 def _called_from_final_eval() -> bool:
     frame = inspect.currentframe()
     while frame is not None:
-        if frame.f_globals.get("__name__") == FINAL_EVAL_MODULE:
+        if _is_final_eval_module(frame.f_globals):
             return True
         frame = frame.f_back
     return False

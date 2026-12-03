@@ -126,3 +126,31 @@ def test_prepare_datasets_uses_config_sample_size():
 def test_config_is_frozen():
     with pytest.raises(AttributeError):
         EXPERIMENT_CONFIG.seed = 0  # type: ignore[misc]
+
+
+def _call_as_main_of(module: str) -> dict:
+    """Run a prepare_datasets call from a ``python -m <module>`` namespace."""
+    import importlib.util
+
+    namespace = {
+        "__name__": "__main__",
+        "__spec__": importlib.util.find_spec(module),
+        "prepare_datasets": prepare_datasets,
+        "config": EXPERIMENT_CONFIG,
+    }
+    code = "rows = prepare_datasets(config, split='test', allow_test=True)"
+    exec(compile(code, "<python -m>", "exec"), namespace)  # noqa: S102
+    return namespace["rows"]
+
+
+@pytest.mark.usefixtures("requested")
+def test_final_eval_run_with_python_m_can_read_test():
+    """`make final-eval` runs the module as __main__; the guard must accept it."""
+    rows = _call_as_main_of("attnlab.final_eval")
+    assert len(rows["bert_sst2"]) == 872 - 436
+
+
+def test_other_modules_run_with_python_m_are_refused(requested):
+    with pytest.raises(TestSplitAccessError, match="final_eval"):
+        _call_as_main_of("attnlab.evaluate")
+    assert requested == []
