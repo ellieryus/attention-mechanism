@@ -6,7 +6,13 @@ import json
 
 import pytest
 
-from attnlab.report import NOT_AVAILABLE, UnknownPlaceholderError, main, render
+from attnlab.report import (
+    NOT_AVAILABLE,
+    UnknownPlaceholderError,
+    main,
+    render,
+    with_sources,
+)
 
 REPORT = {
     "split": "dev",
@@ -52,3 +58,29 @@ def test_cli_renders_drafts_and_fails_on_unknown(tmp_path):
     (drafts / "broken.md").write_text("{{made_up_metric}}\n")
     assert main([*args, *out]) == 1
     assert main(["--eval", str(tmp_path / "missing.json"), *out]) == 2
+
+
+def test_other_result_files_fill_namespaced_placeholders(tmp_path):
+    final = tmp_path / "final_eval.json"
+    final.write_text(json.dumps({"primary": {"rollout": {"decision": "none"}}}))
+    merged = with_sources(
+        {"metrics": {"accuracy": 0.9}},
+        {"test": final, "sweep": tmp_path / "missing.json"},
+    )
+    text = "{{accuracy}} {{test.primary.rollout.decision}}"
+    assert render(text, merged) == "0.9 none"
+    with pytest.raises(UnknownPlaceholderError, match="sweep"):
+        render("{{sweep.top_heads}}", merged)  # a missing source is not blank
+
+
+def test_namespace_may_not_shadow_an_eval_field(tmp_path):
+    with pytest.raises(ValueError, match="already used"):
+        with_sources({"test": 1}, {"test": tmp_path / "x.json"})
+
+
+def test_list_elements_by_position():
+    report = {"top": [{"head": 11}, {"head": 3}]}
+    assert render("{{top.1.head}}", report) == "3"
+    for bad in ("{{top.2.head}}", "{{top.x.head}}"):
+        with pytest.raises(UnknownPlaceholderError):
+            render(bad, report)

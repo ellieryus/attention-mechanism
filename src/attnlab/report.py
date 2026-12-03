@@ -8,6 +8,10 @@ in scripts/check_rules.py). They contain placeholders, filled here from
   Python format spec;
 * ``{{n_examples}}``, ``{{protocol.ablation_head}}``,
   ``{{provenance.model_revision}}`` - any other field, by dotted path.
+* ``{{sweep.top_heads.0.layer}}`` - list elements by 0-based position;
+* ``{{test.primary.rollout.decision}}`` - a field of another result file,
+  under its namespace: ``test`` (reports/final_eval.json), ``dev_protocol``
+  (reports/protocol_dev.json), ``sweep`` (reports/sweep.json).
 
 An unknown placeholder is an error, and a metric that is not implemented
 renders as "n/a (not implemented)", so a draft can neither invent a value
@@ -26,6 +30,12 @@ from typing import Any
 
 PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*(?::\s*([^}]*?))?\s*\}\}")
 NOT_AVAILABLE = "n/a (not implemented)"
+# Other result files, each under a namespace of its own.
+SOURCES = {
+    "test": Path("reports/final_eval.json"),
+    "dev_protocol": Path("reports/protocol_dev.json"),
+    "sweep": Path("reports/sweep.json"),
+}
 
 
 class UnknownPlaceholderError(KeyError):
@@ -39,9 +49,12 @@ def lookup(report: Mapping[str, Any], key: str) -> Any:  # noqa: ANN401 - JSON v
         return metrics[key]
     value: Any = report
     for part in key.split("."):
-        if not isinstance(value, Mapping) or part not in value:
+        if isinstance(value, list) and part.isdigit() and int(part) < len(value):
+            value = value[int(part)]  # list element by 0-based position
+        elif isinstance(value, Mapping) and part in value:
+            value = value[part]
+        else:
             raise UnknownPlaceholderError(key)
-        value = value[part]
     return value
 
 
@@ -76,6 +89,20 @@ def _known(report: Mapping[str, Any], key: str) -> bool:
     return True
 
 
+def with_sources(
+    report: Mapping[str, Any], sources: Mapping[str, Path]
+) -> dict[str, Any]:
+    """``report`` plus each existing source file under its namespace."""
+    clash = sorted(set(sources) & set(report))
+    if clash:
+        raise ValueError(f"namespace(s) {clash} already used in eval.json")
+    merged = dict(report)
+    for name, path in sources.items():
+        if path.exists():  # a missing source makes its placeholders unknown
+            merged[name] = json.loads(path.read_text())
+    return merged
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m attnlab.report")
     parser.add_argument("--eval", type=Path, default=Path("reports/eval.json"))
@@ -86,7 +113,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.eval.exists():
         print(f"{args.eval} not found: run `make eval` first.")
         return 2
-    report = json.loads(args.eval.read_text())
+    report = with_sources(json.loads(args.eval.read_text()), SOURCES)
     drafts = sorted(args.drafts.glob("*.md"))
     failed = False
     args.out.mkdir(parents=True, exist_ok=True)
