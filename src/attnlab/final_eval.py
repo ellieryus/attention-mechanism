@@ -95,6 +95,8 @@ def run(
             f"{out_path} exists: the test split is evaluated once. "
             "For the determinism re-run, pass a different --out-dir."
         )
+    # Record the tree before writing: the new result file itself is uncommitted.
+    state = git_state()
     track = config.track(TRACK)
     rows = load_test_rows(config)[TRACK]
     model, tokenizer = load_track(TRACK, config)
@@ -102,7 +104,7 @@ def run(
     report = build_report(scores, config)
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2) + "\n")
-    meta = {"git": git_state().as_dict()}
+    meta = {"git": state.as_dict()}
     (out_dir / "final_eval.meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     return report
 

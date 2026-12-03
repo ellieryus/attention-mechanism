@@ -18,6 +18,7 @@ from attnlab.final_eval import (
     run,
     score_rows,
 )
+from attnlab.gitstate import GitState
 from attnlab.protocol import DECISIONS, VARIANTS
 
 from .conftest import requires_cached_bert
@@ -77,3 +78,26 @@ def test_report_applies_the_protocol(real_bert):
         EXPERIMENT_CONFIG,
     )
     assert again == report
+
+
+def test_git_state_is_recorded_before_the_result_is_written(tmp_path, monkeypatch):
+    """Otherwise the fresh, uncommitted final_eval.json marks every run dirty."""
+    frozen = tmp_path / "protocol.md"
+    frozen.write_text("**Status: FROZEN (2026-12-01).**\n")
+    result_existed: list[bool] = []
+
+    def fake_git_state() -> GitState:
+        result_existed.append((tmp_path / "final_eval.json").exists())
+        return GitState(head="abc", dirty=False)
+
+    monkeypatch.setattr(final_eval, "git_state", fake_git_state)
+    monkeypatch.setattr(
+        final_eval, "load_test_rows", lambda _config: {final_eval.TRACK: []}
+    )
+    monkeypatch.setattr(final_eval, "load_track", lambda *_a: (None, None))
+    monkeypatch.setattr(final_eval, "score_rows", lambda *_a: [])
+    monkeypatch.setattr(final_eval, "build_report", lambda *_a: {"n_sentences": 0})
+    run(out_dir=tmp_path, protocol_doc=frozen)
+    assert result_existed == [False]
+    meta = json.loads((tmp_path / "final_eval.meta.json").read_text())
+    assert meta == {"git": {"head": "abc", "dirty": False}}
