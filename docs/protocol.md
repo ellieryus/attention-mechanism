@@ -1,16 +1,16 @@
 # Evaluation protocol (M2.1)
 
-**Status: DRAFT, proposed by Claude, awaiting owner approval.** Once the owner
-approves it and changes this line to `FROZEN (commit <sha>, date)`, it does not
-change. Any later deviation goes in the *Deviations* section with a reason,
-never as a silent edit.
+**Status: FROZEN (2026-12-02).**
+
+Frozen by the owner. Nothing below changes; any later deviation is recorded
+in the *Deviations* section with a reason, never as a silent edit.
 
 Scope: BERT on SST-2 (`bert_sst2`). GPT-2 is a stretch goal (M5) and is not
 covered here.
 
 ## 1. What this protocol is for
 
-The dev results from M1 were used to *choose* what to test. The held-out test
+The dev results from M1 were used to _choose_ what to test. The held-out test
 split is read once, by `python -m attnlab.final_eval`, to check whether those
 choices hold up on data that played no part in making them. The question is
 narrow: on this model and dataset, do tokens ranked high by attention matter
@@ -37,13 +37,13 @@ first 100 rows of the same sample), branch `research/m1-evidence`.
 
 ## 3. Variants tested on the test split
 
-| ID | Variant | Why it is included |
-|---|---|---|
-| V1 | Last-layer [CLS] attention, mean over heads | best attention variant on dev |
-| V2 | Last-layer [CLS] attention, max over heads | close second on dev |
-| V3 | Attention rollout | below random on dev: tests whether that replicates |
-| V4 | Layer 12, head 1 (the M1 ablation head) | fixed before any sweep |
-| V5 | Layer 11, head 11 (best sweep head on dev) | tests whether dev selection holds |
+| ID  | Variant                                     | Why it is included                                 |
+| --- | ------------------------------------------- | -------------------------------------------------- |
+| V1  | Last-layer [CLS] attention, mean over heads | best attention variant on dev                      |
+| V2  | Last-layer [CLS] attention, max over heads  | close second on dev                                |
+| V3  | Attention rollout                           | below random on dev: tests whether that replicates |
+| V4  | Layer 12, head 1 (the M1 ablation head)     | fixed before any sweep                             |
+| V5  | Layer 11, head 11 (best sweep head on dev)  | tests whether dev selection holds                  |
 
 References (not hypotheses): random-token ranking (lower reference) and signed
 IG for the predicted class (upper reference). For V4/V5 importance is that
@@ -80,12 +80,12 @@ V2 fall below it, so the rule is not tuned to pass them.
 
 Each variant gets exactly one of four labels (`attnlab.protocol.DECISIONS`):
 
-| (1) | (2) | Label |
-|---|---|---|
-| yes | yes | `tracks_model` |
-| yes | no | `above_random_but_disagrees_with_ig` |
-| no | yes | `agrees_with_ig_but_not_above_random` |
-| no | no | `no_evidence_of_tracking` |
+| (1) | (2) | Label                                 |
+| --- | --- | ------------------------------------- |
+| yes | yes | `tracks_model`                        |
+| yes | no  | `above_random_but_disagrees_with_ig`  |
+| no  | yes | `agrees_with_ig_but_not_above_random` |
+| no  | no  | `no_evidence_of_tracking`             |
 
 Sentences where a correlation is undefined (fewer than three content tokens,
 or constant scores) are left out of the Spearman median and its interval; the
