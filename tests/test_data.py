@@ -139,7 +139,7 @@ def _call_as_main_of(module: str) -> dict:
         "config": EXPERIMENT_CONFIG,
     }
     code = "rows = prepare_datasets(config, split='test', allow_test=True)"
-    exec(compile(code, "<python -m>", "exec"), namespace)  # noqa: S102
+    exec(compile(code, "<python -m>", "exec"), namespace)
     return namespace["rows"]
 
 
