@@ -1,30 +1,30 @@
 {
   "git": {
-    "head": "dd77cf5f05de8e41984abb9ba192635f9592b379",
+    "head": "6d26b5b3cf8f976c1c0b1b1fdfe0f36e2cb824e1",
     "dirty": false
   },
   "steps": [
     {
       "name": "lint",
       "passed": true,
-      "seconds": 7.9,
+      "seconds": 8.29,
       "commands": [
         {
           "command": "python -m ruff check src tests app scripts notebooks .claude/hooks",
           "returncode": 0,
-          "seconds": 0.05,
+          "seconds": 0.08,
           "output_tail": "All checks passed!"
         },
         {
           "command": "python -m ruff format --check src tests app scripts notebooks .claude/hooks",
           "returncode": 0,
-          "seconds": 0.02,
+          "seconds": 0.03,
           "output_tail": "51 files already formatted"
         },
         {
           "command": "pyright",
           "returncode": 0,
-          "seconds": 7.2,
+          "seconds": 7.75,
           "output_tail": "0 errors, 0 warnings, 0 informations"
         },
         {
@@ -36,7 +36,7 @@
         {
           "command": "python scripts/check_rules.py",
           "returncode": 0,
-          "seconds": 0.52,
+          "seconds": 0.34,
           "output_tail": "check_rules: 0 violation(s)"
         }
       ]
@@ -44,26 +44,26 @@
     {
       "name": "tests",
       "passed": true,
-      "seconds": 52.77,
+      "seconds": 56.48,
       "commands": [
         {
           "command": "python -m pytest -q -m not app",
           "returncode": 0,
-          "seconds": 52.77,
-          "output_tail": "........................................................................ [ 20%]\n........................................................................ [ 40%]\n.............................................s.......................... [ 60%]\n........................................................................ [ 80%]\n.......................................................................  [100%]\n358 passed, 1 skipped, 4 deselected in 50.03s"
+          "seconds": 56.48,
+          "output_tail": "........................................................................ [ 20%]\n........................................................................ [ 40%]\n.............................................s.......................... [ 60%]\n........................................................................ [ 80%]\n.......................................................................  [100%]\n358 passed, 1 skipped, 4 deselected in 53.30s"
         }
       ]
     },
     {
       "name": "app",
       "passed": true,
-      "seconds": 8.08,
+      "seconds": 8.73,
       "commands": [
         {
           "command": "python -m pytest -q -m app tests/test_app.py",
           "returncode": 0,
-          "seconds": 8.08,
-          "output_tail": "....                                                                     [100%]\n4 passed in 5.10s"
+          "seconds": 8.73,
+          "output_tail": "....                                                                     [100%]\n4 passed in 5.69s"
         }
       ]
     }
